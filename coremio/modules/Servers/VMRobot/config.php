@@ -1,9 +1,9 @@
 <?php
-/** VMRobot 1.1.0 — WISECP v5 server automation. */
+ 
 return [
-    'name' => 'VMRobot', 'type' => 'server', 'version' => '1.1.0', 'status' => true, 'logo' => 'logo.svg',
+    'name' => 'VMRobot', 'type' => 'server', 'version' => '1.1.2', 'status' => true, 'logo' => 'logo.svg',
     'description' => 'VMRobot paneliniz üzerinden Proxmox kurulumu, güç ve parola yönetimi, OS kurulumu, yedek, snapshot, VNC, rDNS ve hizmete özel olay kayıtları.',
-    'meta' => ['name' => 'VMRobot', 'version' => '1.1.0', 'logo' => 'logo.svg'],
+    'meta' => ['name' => 'VMRobot', 'version' => '1.1.2', 'logo' => 'logo.svg'],
     'use-access-hash' => true, 'require-access-hash' => true,
     'use-test-connection' => true, 'use-port' => true,
     'not-secure-port' => 443, 'secure-port' => 443,

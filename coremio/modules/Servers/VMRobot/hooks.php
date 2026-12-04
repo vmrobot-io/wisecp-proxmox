@@ -1,6 +1,6 @@
 <?php
 
-/** Register only; never make provider requests during ordinary page bootstrap. */
+ 
 if (class_exists('\Hook')) {
     if (!defined('VMROBOT_CHECKOUT_HOOK_REGISTERED')) {
         define('VMROBOT_CHECKOUT_HOOK_REGISTERED', true);
@@ -14,7 +14,7 @@ if (class_exists('\Hook')) {
             return \WISECP\Modules\Servers\VMRobot\Checkout::validate($product, $cycle, $options);
         });
 
-        // Enrich cart display with OS and Hostname across all themes
+         
         \Hook::add('filter:template.variables', 10, static function ($template, $data) {
             if (!is_array($data) || !class_exists('\\Cart')) {
                 return $data;
@@ -53,7 +53,7 @@ if (class_exists('\Hook')) {
             return $data;
         });
 
-        // Also enrich in order cart items filter
+         
         \Hook::add('filter:order.cart_items', 10, static function (&$items): void {
             if (!is_array($items) || !class_exists('\\Cart')) return;
             $rawItems = \Cart::items();
@@ -67,7 +67,7 @@ if (class_exists('\Hook')) {
             unset($item);
         });
 
-        // Ensure service receives chosen template and hostname when created from an order
+         
         \Hook::add('filter:service.build_options', 10, static function (&$service_data, $item, $product): void {
             try {
                 $module = strtolower((string)($product['module'] ?? ''));

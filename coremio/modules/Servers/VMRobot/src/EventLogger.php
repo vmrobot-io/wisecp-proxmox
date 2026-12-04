@@ -2,7 +2,7 @@
 
 namespace WISECP\Modules\Servers\VMRobot;
 
-/** Private, bounded event journal. Secrets and provider responses are never stored. */
+ 
 final class EventLogger
 {
     private string $directory;

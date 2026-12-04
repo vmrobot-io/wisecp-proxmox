@@ -1,14 +1,14 @@
 <?php
 
-/**
- * VMRobot WISECP Modülü — Türkçe Dil Dosyası
- */
-return [
-    // Modül Tanımı
-    'name'                         => 'VMRobot',
-    'description'                  => 'VMRobot 1.1.0: Proxmox sunucu otomasyonu, güvenli hizmet yönetimi ve hizmete özel olay kayıtları.',
 
-    // Sunucu Yapılandırma Alanları
+
+
+return [
+     
+    'name'                         => 'VMRobot',
+    'description'                  => 'VMRobot 1.1.2: Proxmox sunucu otomasyonu, güvenli hizmet yönetimi ve hizmete özel olay kayıtları.',
+
+     
     'field-api-url'                => 'API Adresi',
     'field-api-url-desc'           => 'Hosting firmanızın VMRobot panel adresi (örn: https://panel.firmaniz.com). api-tr, api-tr-2 ve api-de bağlantıları panel tarafından imzalanır; bölgesel API adresini buraya yazmayın.',
     'field-insecure-ssl'           => 'SSL Doğrulamasını Atla',
@@ -17,7 +17,7 @@ return [
     'field-console-origins' => 'Konsol İzinli Adresleri',
     'field-console-origins-desc' => 'Konsol farklı bir alan adından açılıyorsa tam HTTPS adreslerini boşlukla ayırarak yazın. VMRobot bölgesel konsol adreslerine otomatik izin verilir.',
 
-    // Ürün Yapılandırma Alanları
+     
     'product-plan'                 => 'VMRobot Planı',
     'product-plan-desc'            => 'Sipariş edildiğinde oluşturulacak varsayılan donanım planı.',
     'product-os-template'          => 'Varsayılan İşletim Sistemi (Opsiyonel)',
@@ -27,7 +27,7 @@ return [
     'product-pool'                 => 'Kaynak Havuzu',
     'product-pool-desc'            => 'Sanal sunucunun dahil edileceği Proxmox kaynak havuzu.',
 
-    // Provizyon & Stepper
+     
     'welcome'                      => 'Hoş Geldiniz',
     'subtitle'                     => 'Sanal sunucunuz VMRobot altyapısında kuruluyor',
     'step1_base'                   => 'Disk alanı hazırlanıyor...',
@@ -45,7 +45,7 @@ return [
     'setup_completed'              => 'Kurulum %100 tamamlandı! Yönetim paneli açılıyor...',
     'setup_error_title'            => 'Kurulum Hatası',
 
-    // Tablar
+     
     'tab_overview'                 => 'Genel Bakış',
     'tab_graphics'                 => 'Grafikler',
     'tab_backups'                  => 'Yedekler',
@@ -55,7 +55,7 @@ return [
     'tab_settings'                 => 'Yönetim & Yeniden Kur',
     'vnc_console'                  => 'VNC KONSOL',
 
-    // Durumlar & Kaynaklar
+     
     'status_running'               => 'AKTİF (ÇALIŞIYOR)',
     'status_stopped'               => 'DURDURULDU',
     'cpu'                          => 'İŞLEMCİ',
@@ -63,7 +63,7 @@ return [
     'disk'                         => 'DEPOLAMA',
     'network'                      => 'AĞ / TRAFİK',
 
-    // Sunucu Bilgileri
+     
     'server_info_title'            => 'Sunucu Bilgileri & Erişim',
     'server_name'                  => 'Sunucu Adı',
     'username'                     => 'Kullanıcı Adı',
@@ -80,7 +80,7 @@ return [
     'show_hide_pass'               => 'Şifreyi Göster / Gizle',
     'calculating'                  => 'Hesaplanıyor...',
 
-    // Parola & Yeniden Kurulum
+     
     'change_pass_title'            => 'Root Parolasını Değiştir',
     'change_pass_desc'             => 'Sunucu açıkken QEMU Guest Agent protokolü üzerinden anında root parolasını günceller.',
     'new_password'                 => 'Yeni Root Parolası',
@@ -93,7 +93,7 @@ return [
     'new_pass_opt_placeholder'     => 'Boş bırakılırsa mevcut parola korunur',
     'btn_reinstall'                => 'Yeniden Kur (Tüm Verileri Sıfırla)',
 
-    // Yedekleme & Depolama Hedefleri
+     
     'backups_title'                => 'Sunucu Yedekleri & Depolama Hedefleri',
     'backups_desc'                 => 'Otomatik ve anlık yedekleme kayıtları.',
     'create_backup_btn'            => 'Anlık Yedek Al',
@@ -123,7 +123,7 @@ return [
     'target_refresh_btn'           => 'Hedefi Yenile',
     'select_backup_target'         => 'Yedek Depolama Alanı Seçin:',
 
-    // Snapshots
+     
     'snapshots_title'              => 'Anlık Görüntü (Snapshot) Yönetimi',
     'snapshots_desc'               => 'Sunucunuzun anlık durumunu dondurarak kaydedin ve istediğinizde geri dönün.',
     'create_snapshot_btn'          => 'Yeni Snapshot Al',
@@ -134,7 +134,7 @@ return [
     'snapshot_delete_btn'          => 'Sil',
     'no_snapshots_found'           => 'Bu sunucu için henüz anlık görüntü kaydı bulunamadı.',
 
-    // Ağ & Reverse DNS
+     
     'rdns_title'                   => 'Reverse DNS (rDNS / PTR) Yönetimi',
     'rdns_desc'                    => 'Sunucu IP adresinize ait PTR kaydını (örn: mail.alanadiniz.com) yapılandırın.',
     'rdns_ip'                      => 'IP Adresi',
@@ -143,7 +143,7 @@ return [
     'rdns_update_btn'              => 'PTR Kaydını Güncelle',
     'rdns_not_assigned'            => 'Sunucuya henüz bir IP atanmadığı için rDNS yönetilemez.',
 
-    // Aktivite Günlüğü
+     
     'activity_title'               => 'İşlem Geçmişi & Günlükler',
     'activity_desc'                => 'Sunucu ve hesap üzerinde gerçekleştirilen son işlemler.',
     'activity_action'              => 'İşlem',
@@ -152,7 +152,7 @@ return [
     'activity_date'                => 'Tarih',
     'no_activity_found'            => 'Henüz kayıtlı bir işlem geçmişi bulunamadı.',
 
-    // Mesajlar & Onaylar
+     
     'msg_start'                    => 'Sunucu başarıyla başlatıldı.',
     'msg_stop'                     => 'Sunucu anında zorla durduruldu.',
     'msg_reboot'                   => 'Sunucu yeniden başlatıldı.',
@@ -197,4 +197,7 @@ return [
     'backup_addon_expired'         => 'Yedekleme hizmeti şu anda geçici olarak kullanılamıyor. Lütfen destek ekibimizle iletişime geçin.',
     'backup_token_forbidden'       => 'Yedekleme işlemleri şu anda yetki nedeniyle kullanılamıyor. Lütfen destek ekibimizle iletişime geçin.',
     'backup_storage_unavailable'   => 'Yedekleme deposuna şu anda ulaşılamıyor. Lütfen kısa süre sonra tekrar deneyin.',
+    'svc-machine-id'             => 'VMRobot makinesi (VMID veya UUID)',
+    'svc-machine-id-ph'          => 'Proxmox VMID veya makine UUID',
+    'svc-machine-id-desc'        => 'Panele içe aktarılmış bir VM\'i bu hizmete bağlar; yeni kurulum yapılmaz. Hizmet iptal edilirse bağlı VM de silinir.',
 ];

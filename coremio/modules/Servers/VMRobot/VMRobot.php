@@ -11,17 +11,17 @@ use Validation;
 use WISECP\Modules\Servers\VMRobot\ApiClient;
 use WISECP\Modules\Servers\VMRobot\Helpers;
 
-// Native customer dispatch creates a fresh instance for every action.
-// Helpers must be available before an action initializes the API client.
+ 
+ 
 require_once __DIR__ . '/src/Helpers.php';
 
-/**
- * VMRobot 1.1.0 Server Module for WISECP v5
- *
- * Full-featured provisioning and server automation integration (Panel 1.6.25-beta compatible).
- * Supports Proxmox VE / KVM virtual machines, Cloud-Init, multi-target backups,
- * snapshots, OS rebuilds, service-scoped events and verified VM lifecycle management.
- */
+
+
+
+
+
+
+
 class VMRobot extends ServerModule
 {
     private ?ApiClient $api = null;
@@ -30,13 +30,13 @@ class VMRobot extends ServerModule
     private bool $dispatchChecked = false;
     private string $rdnsUnavailableReason = '';
 
-    /** @var bool Set to true when rendering in client area */
+     
     public bool $client_area = false;
 
-    /**
-     * Allowlist of methods callable by clients from the dashboard via AJAX.
-     * Guarded by CSRF token and active service check.
-     */
+    
+
+
+
     public array $client_callable_methods = [
         'get_status',
         'poll_status',
@@ -60,9 +60,9 @@ class VMRobot extends ServerModule
         'get_backups',
     ];
 
-    /**
-     * Read-only methods callable without mutation CSRF token.
-     */
+    
+
+
     public array $client_readonly_methods = [
         'get_status',
         'poll_status',
@@ -72,13 +72,13 @@ class VMRobot extends ServerModule
         'get_backups',
     ];
 
-    // -------------------------------------------------------------------------
-    // Initialization & API Client Factory
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     protected function define_server_info(array $server = []): void
     {
-        // A server group may rebind the instance. Never retain a previous credential/client.
+         
         $this->api = null;
         $this->cachedDashboardData = null;
     }
@@ -103,7 +103,7 @@ class VMRobot extends ServerModule
         if ($base === '') throw new Exception('VMRobot API adresi yapılandırılmamış.');
         $this->api = new ApiClient($key, $base, false);
         $this->api->setEventCallback(function (array $event): void {
-            // Polling success is intentionally quiet; mutations and failures are auditable.
+             
             if (($event['method'] ?? 'GET') !== 'GET' || empty($event['success'])) {
                 $this->recordEvent('api.' . strtolower((string)($event['method'] ?? 'request')),
                     !empty($event['success']), $event);
@@ -111,9 +111,9 @@ class VMRobot extends ServerModule
         });
     }
 
-    // -------------------------------------------------------------------------
-    // Server & Connection Test
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function test_connect(): array|bool
     {
@@ -134,9 +134,9 @@ class VMRobot extends ServerModule
         return true;
     }
 
-    // -------------------------------------------------------------------------
-    // Product Configuration (Admin -> Products -> Server Details -> Module)
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function product_configuration(array $data = []): array
     {
@@ -144,7 +144,7 @@ class VMRobot extends ServerModule
 
         $api = $this->api();
 
-        // 1. Proxmox Connection / Cluster
+         
         $connOptions = ['' => '-- Otomatik / İlk Uygun Küme --'];
         $firstConnId = '';
         try {
@@ -166,7 +166,7 @@ class VMRobot extends ServerModule
 
         $selectedConn = (string)($data['connection_id'] ?? $firstConnId);
 
-        // 2. OS Templates (Fetched per connection)
+         
         $templateOptions = ['' => '-- Otomatik / Siparişte Seçilen OS --'];
         $targetConn = !empty($selectedConn) ? $selectedConn : $firstConnId;
         if (!empty($targetConn)) {
@@ -186,7 +186,7 @@ class VMRobot extends ServerModule
             } catch (\Throwable $t) {}
         }
 
-        // 3. Resource Pools
+         
         $poolOptions = ['' => '-- Otomatik / Havuzsuz (Özel Kaynaklar) --'];
         try {
             $poolRes = $api->getPools();
@@ -202,7 +202,7 @@ class VMRobot extends ServerModule
             }
         } catch (\Throwable $t) {}
 
-        // 4. Proxmox Nodes (Havuzsuz kurulumlarda hedef node seçimi için)
+         
         $nodeOptions = ['' => '-- Otomatik / Şablonun Node\'u --'];
         if (!empty($targetConn)) {
             try {
@@ -219,7 +219,7 @@ class VMRobot extends ServerModule
             } catch (\Throwable $t) {}
         }
 
-        // 5. Ready Plans (Panel 1.6.25+ — eski panellerde 404 sessizce yoksayılır)
+         
         $planOptions = ['' => '-- Hazır Plan Kullanma (Özel CPU/RAM/Disk) --'];
         try {
             $planRes = $api->getPlans();
@@ -271,7 +271,7 @@ class VMRobot extends ServerModule
             'value'       => $data['node'] ?? '',
         ];
 
-        // Özel Kaynaklar (Kaynak havuzu olmadan veya özel konfigürasyonla sunucu kurulumu için)
+         
         $fields['cores'] = [
             'name'        => 'vCPU Çekirdek Sayısı (Cores)',
             'description' => 'Kaynak havuzsuz özel kurulumlarda sanal sunucuya atanacak işlemci çekirdek sayısı (Örn: 2).',
@@ -327,18 +327,113 @@ class VMRobot extends ServerModule
         }
     }
 
-    /**
-     * WISECP Configurable Options / Gereksinim Listesi
-     * Müşteri sipariş aşamasında seçilebilecek veya paket yükseltmelerinde kullanılabilecek alanlar.
-     */
+    
+
+
+
+    public function service_configuration(): array
+    {
+        return [
+            'fields' => [
+                'machine_id' => [
+                    'name' => $this->lang['svc-machine-id'] ?? 'VMRobot makinesi (VMID veya UUID)',
+                    'type' => 'text',
+                    'value' => $this->boundMachineId(),
+                    'placeholder' => $this->lang['svc-machine-id-ph'] ?? 'Proxmox VMID veya makine UUID',
+                    'description' => $this->lang['svc-machine-id-desc'] ?? 'Panele içe aktarılmış bir VM\'i bu hizmete bağlar; yeni kurulum yapılmaz. Hizmet iptal edilirse bağlı VM de silinir.',
+                    'input_name' => 'config',
+                ],
+            ],
+        ];
+    }
+
+    public function save_service_configuration(array &$values): void
+    {
+        if (!is_array($values['config'] ?? null) || !array_key_exists('machine_id', $values['config'])) return;
+        $raw = trim((string)$values['config']['machine_id']);
+        $current = $this->boundMachineId();
+        if ($raw === '' || strcasecmp($raw, $current) === 0) {
+            $values['config']['machine_id'] = $current;
+            return;
+        }
+        if ($current !== '') {
+            throw new Exception('Hizmet zaten bir VM\'e bağlı (' . $current . '); bağlantı buradan değiştirilemez.');
+        }
+        if (in_array((string)($this->options['vmrobot_provisioning']['state'] ?? ''), ['submitted', 'accepted'], true)) {
+            throw new Exception('Bu hizmet için gönderilmiş bir kurulum isteği var; önce o kurulumun sonucu netleşmeli.');
+        }
+        $machine = $this->findMachineForBinding($raw);
+        $id = strtolower((string)$machine['id']);
+        $values['config']['machine_id'] = $id;
+        $this->options['config']['machine_id'] = $id;
+        $this->cachedDashboardData = null;
+        $this->recordEvent('service.machine_bound', true, ['machine_id' => $id, 'vmid' => (int)($machine['vmid'] ?? 0)]);
+    }
+
+    private function boundMachineId(): string
+    {
+        foreach ([$this->options['config']['machine_id'] ?? '', $this->options['creation_info']['machine_id'] ?? ''] as $candidate) {
+            $candidate = strtolower(trim((string)$candidate));
+            if ($candidate !== '' && $this->validUuid($candidate)) return $candidate;
+        }
+        return '';
+    }
+
+    private function findMachineForBinding(string $raw): array
+    {
+        $api = $this->api();
+        if ($this->validUuid($raw)) {
+            $res = $api->getMachine(strtolower($raw));
+            $machine = $res['data']['data'] ?? $res['data'] ?? [];
+            if (empty($res['success']) || !is_array($machine) || strcasecmp((string)($machine['id'] ?? ''), $raw) !== 0) {
+                throw new Exception('Bu UUID ile panelde makine bulunamadı.');
+            }
+            return $machine;
+        }
+        if (!preg_match('/^[1-9][0-9]{0,8}$/D', $raw)) {
+            throw new Exception('Proxmox VMID (sayı) veya makine UUID girin.');
+        }
+        $vmid = (int)$raw;
+        $connection = strtolower(trim((string)($this->options['creation_info']['connection_id'] ?? '')));
+        if (!$this->validUuid($connection)) $connection = '';
+        $matches = [];
+        $previous = null;
+        for ($page = 1; $page <= 100; $page++) {
+            $res = $api->getMachines(['per_page' => 100, 'page' => $page]);
+            if (empty($res['success']) || !is_array($res['data'] ?? null)) {
+                throw new Exception('Panel makine listesi alınamadı.');
+            }
+            $body = $res['data'];
+            $entries = Helpers::extractList($body);
+            $fingerprint = hash('sha256', json_encode($entries));
+            if ($entries && $fingerprint === $previous) break;
+            $previous = $fingerprint;
+            foreach ($entries as $entry) {
+                if (!is_array($entry) || (int)($entry['vmid'] ?? 0) !== $vmid) continue;
+                $id = strtolower((string)($entry['id'] ?? ''));
+                if (!$this->validUuid($id)) continue;
+                $entryConnection = strtolower(trim((string)($entry['connection_id'] ?? $entry['connectionId'] ?? $entry['proxmox_connection_id'] ?? '')));
+                if ($connection !== '' && $entryConnection !== $connection) continue;
+                $matches[$id] = $entry;
+            }
+            $last = (int)($body['last_page'] ?? $body['data']['last_page'] ?? $body['pagination']['last_page'] ?? 0);
+            if (($last > 0 && $page >= $last) || count($entries) < 100) break;
+        }
+        if (count($matches) === 1) return reset($matches);
+        if ($matches) throw new Exception('Bu VMID birden fazla Proxmox bağlantısında var; makine UUID girin.');
+        throw new Exception($connection !== ''
+            ? 'Ürünün Proxmox bağlantısında bu VMID ile panelde makine yok. VM önce panelde "İçe aktar" ile alınmalı.'
+            : 'Bu VMID ile panelde makine yok. VM önce panelde "İçe aktar" ile alınmalı.');
+    }
+
     public function configurable_options(): array
     {
-        // Resource entitlement comes from the saved product and paid addon totals, not free text.
+         
         return ['template' => ['name' => 'İşletim Sistemi', 'type' => 'text',
             'description' => 'Yalnız seçili bağlantıya ait işletim sistemi şablonu UUID değeri.']];
     }
 
-    /** Read-only checkout catalogue, scoped to the product's configured cluster. */
+     
     public function checkoutCatalog(array $creation): array
     {
         $connection=(string)($creation['connection_id']??'');
@@ -360,10 +455,10 @@ class VMRobot extends ServerModule
         return \VMRobotCheckout\Catalog::rows($this->api()->getTemplates($connection,false),$connection);
     }
 
-    /**
-     * Güvenli parola çözümleyici.
-     * Servis şifresi, config şifresi, sipariş gereksinimleri ve seçeneklerden şifreyi çözer.
-     */
+    
+
+
+
     public function resolvePassword(): string
     {
         foreach ([$this->options['config']['password'] ?? '', $this->options['vmrobot_provisioning']['password'] ?? ''] as $encrypted) {
@@ -379,10 +474,10 @@ class VMRobot extends ServerModule
         return '';
     }
 
-    /**
-     * Çok katmanlı kaynak limiti çözümleyici (Özel kaynaklar, configurable options, requirements, creation_info)
-     * Türkçe / İngilizce anahtar kelimeleri, sayısal option ID'lerini ve dropdown metinlerini otomatik çözer.
-     */
+    
+
+
+
     public function resolve_resource_limit(string $type, int $default, int $min, int $max): int
     {
         $keys = match ($type) {
@@ -398,7 +493,7 @@ class VMRobot extends ServerModule
             }
         }
         if ($amount === null) $amount = $default;
-        // WISECP resolves addon_params from active purchased addons, including their quantities.
+         
         foreach ($keys as $key) {
             if (isset($this->addon_params[$key]) && $this->addon_params[$key] !== '') {
                 $amount += $this->parseResourceAmount($this->addon_params[$key], $type);
@@ -410,9 +505,9 @@ class VMRobot extends ServerModule
         return $amount;
     }
 
-    /**
-     * WISECP ServerModule::get_limit() uyumlu metod
-     */
+    
+
+
     public function get_limit(string $key): mixed
     {
         return match ($key) {
@@ -423,9 +518,9 @@ class VMRobot extends ServerModule
         };
     }
 
-    // -------------------------------------------------------------------------
-    // Provisioning Lifecycle (create, suspend, unsuspend, cancel, change_password, upgrade)
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function create(): array|bool
     {
@@ -444,11 +539,13 @@ class VMRobot extends ServerModule
     {
         $api = $this->api();
         $existingId = (string)($this->options['config']['machine_id'] ?? '');
+        if ($existingId === '') $existingId = $this->boundMachineId();
         if ($existingId !== '') {
             if (!$this->validUuid($existingId)) throw new Exception('Kayıtlı VM kimliği geçersiz; otomatik yeniden kurulum durduruldu.');
             $res = $api->getMachine($existingId);
             if (empty($res['success'])) throw new Exception('Kayıtlı VM doğrulanamadı; tekrar oluşturma engellendi.');
             $machine = $res['data']['data'] ?? $res['data'];
+            $this->options['config']['machine_id'] = strtolower($existingId);
             return ['config' => $this->options['config'],
                 'status' => 'active',
                 'ip' => (string)($machine['ip'] ?? $machine['ipv4'] ?? $machine['ip_address'] ?? '')];
@@ -558,9 +655,9 @@ class VMRobot extends ServerModule
         $this->persistOptions();
         $res = $api->createMachine($payload);
         if (empty($res['success'])) {
-            // Yalnız sunucu tarafında VM/iş oluşturmadan kesin reddedilen ön kontrol hatalarında
-            // düzeltme sonrası yeniden denemeye izin verilir. Zaman aşımı, 5xx veya belirsiz yanıtlarda
-            // çift kurulumu önlemek için intent submitted durumunda kilitli kalır.
+             
+             
+             
             $rejectedCode = Helpers::isDeterministicProvisionRejection($res);
             if ($rejectedCode !== null) {
                 $intent['state'] = 'rejected';
@@ -594,7 +691,7 @@ class VMRobot extends ServerModule
     private function resolveInitialTemplate(ApiClient $api, string $connection, array $creation): array
     {
         $choice = '';
-        // Empty customer options do not erase a saved product default.
+         
         foreach ([$this->requirement_params['template_id'] ?? '', $this->requirement_params['template'] ?? '',
             $this->requirement_params['os'] ?? '', $this->requirement_params['operating_system'] ?? '',
             $this->options['template_id'] ?? '', $this->options['template'] ?? '',
@@ -625,7 +722,7 @@ class VMRobot extends ServerModule
 
             throw new Exception('Siparişte seçilen işletim sistemi (' . $choice . ') seçili kümeye ait değil veya eşleşen şablon bulunamadı.');
         }
-        // Product OS is optional: use API default, otherwise its first eligible template.
+         
         foreach ($available as $row) {
             if (in_array($row['is_default'] ?? $row['default'] ?? false, [true,1,'1'], true)) return $row;
         }
@@ -689,7 +786,7 @@ class VMRobot extends ServerModule
             if (!$intent && !empty($this->options['config'])) {
                 throw new Exception('Eski hizmetin VM eşleştirmesi eksik; uzak VM yokluğu doğrulanmadan iptal tamamlanmaz.');
             }
-            // No submitted provider request means there is no remote account to delete.
+             
             unset($this->options['vmrobot_provisioning']);
             $this->persistOptions();
             return true;
@@ -710,7 +807,7 @@ class VMRobot extends ServerModule
         if (empty($res['success']) && (int)($res['httpCode'] ?? 0) !== 404) {
             throw new Exception('VM silinemedi; hizmet eşleştirmesi korunmuştur.');
         }
-        unset($this->options['config']['machine_id'], $this->options['config']['password'], $this->options['vmrobot_provisioning']);
+        unset($this->options['config']['machine_id'], $this->options['config']['password'], $this->options['vmrobot_provisioning'], $this->options['creation_info']['machine_id']);
         $this->persistOptions();
         $this->cachedDashboardData = null;
         $this->recordEvent('service.cancelled', true, ['machine_id' => $machineId]);
@@ -771,9 +868,9 @@ class VMRobot extends ServerModule
         return true;
     }
 
-    // -------------------------------------------------------------------------
-    // Client Area Dashboard Data Preloader
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function dashboard_data(): array
     {
@@ -783,21 +880,14 @@ class VMRobot extends ServerModule
 
         $machineId = $this->getMachineId(false);
         if (empty($machineId)) {
-            $emptyRes = [
-                'provisioning' => true,
-                'step'         => 1,
-                'ready'        => false,
-                'access_ready' => false,
-                'is_admin'     => $this->isAdminSession(),
-                'machine_id'   => '',
-            ];
+            $emptyRes = ['provisioning' => true, 'step' => 1, 'ready' => false, 'access_ready' => false];
             $this->cachedDashboardData = $emptyRes;
             return $emptyRes;
         }
 
         $api = $this->api();
 
-        // Perform fast multi-GET to load all tab data concurrently (with smart cache TTLs)
+         
         $multi = $api->multiGet([
             'machine'   => '/machines/' . urlencode($machineId),
             'snapshots' => '/machines/' . urlencode($machineId) . '/snapshots',
@@ -827,13 +917,12 @@ class VMRobot extends ServerModule
 
         $machineRaw = Helpers::enrichMachineData($this->api(), $machineRaw, $machineId);
         $state      = Helpers::resolveMachineState($machineRaw);
-        $state      = $this->applyManualBindState($state, $machineRaw);
 
         $connId = (string)($machineRaw['connection_id'] ?? $machineRaw['connectionId'] ?? $this->options['config']['connection_id'] ?? $this->options['creation_info']['connection_id'] ?? '');
 
         $targets = $this->authorizedBackupTargets();
         $schedules = [];
-        $backups   = []; // Remote storage is loaded when the backup tab is opened.
+        $backups   = [];  
 
         $snapshots = [];
         $snapsRaw  = Helpers::extractList($multi['snapshots']['data'] ?? []);
@@ -869,7 +958,7 @@ class VMRobot extends ServerModule
             }
         }
 
-        // Fetch OS templates for Reinstall OS tab from active cluster connection (cached for 10 min)
+         
         $templates = [];
         try {
             $tplRes = $this->validUuid($connId) ? $api->getTemplates($connId) : ['success' => false, 'data' => []];
@@ -961,10 +1050,10 @@ class VMRobot extends ServerModule
         return $this->clientArea();
     }
 
-    /**
-     * WISECP Client AJAX Call Router
-     * Maps client area requests (e.g. method=power_action) directly to handle_{method}()
-     */
+    
+
+
+
     public function __call(string $name, array $arguments): mixed
     {
         $handler = 'handle_' . $name;
@@ -974,7 +1063,7 @@ class VMRobot extends ServerModule
         throw new Exception("Method '{$name}' is not supported in VMRobot module.");
     }
 
-    // Explicit forwarders for reflection and method_exists() compatibility in WISECP Core
+     
     public function get_status(): array { return $this->handle_get_status(); }
     public function reset_password(): array { return $this->handle_change_password(); }
     public function handle_reset_password(): array { return $this->handle_change_password(); }
@@ -1026,21 +1115,19 @@ class VMRobot extends ServerModule
         ];
     }
     public function get_templates(): array { return $this->handle_get_templates(); }
-    public function list_bindable_machines(): array { return $this->handle_list_bindable_machines(); }
-    public function bind_machine(): array { return $this->handle_bind_machine(); }
 
-    /**
-     * Non-blocking activity logger to prevent fatal exceptions when invoked from handlers.
-     */
+    
+
+
     public function logActivity(string $action, string $details = '', bool $isSuccess = true): void
     {
-        // Never persist caller-controlled details or credentials.
+         
         $this->recordEvent($action, $isSuccess);
     }
 
-    /**
-     * WISECP Native Server Tools Read Bridge
-     */
+    
+
+
     public function tool_data(string $tool = '', string $action = 'index', array $params = []): array
     {
         $this->guardBrowserDispatch();
@@ -1056,9 +1143,9 @@ class VMRobot extends ServerModule
         };
     }
 
-    /**
-     * WISECP Native Server Tools Write Bridge
-     */
+    
+
+
     public function tool_action(string $tool = '', string $action = '', array $data = []): array
     {
         $previous = $this->actionData;
@@ -1091,9 +1178,9 @@ class VMRobot extends ServerModule
         return $this->handle_power_action();
     }
 
-    // -------------------------------------------------------------------------
-    // Client AJAX Handlers ($client_callable_methods)
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function handle_get_status(): array
     {
@@ -1125,7 +1212,6 @@ class VMRobot extends ServerModule
         $machine = $res['data']['data'] ?? $res['data'] ?? [];
         $machine = Helpers::enrichMachineData($this->api(), $machine, $machineId);
         $state   = Helpers::resolveMachineState($machine);
-        $state   = $this->applyManualBindState($state, $machine);
         $access  = Helpers::resolveAccessEndpoint($machine, [
             'os_name' => (string)($machine['template_name'] ?? $machine['templateName'] ?? $machine['os_name'] ?? ''),
             'user'    => (string)($machine['ci_user'] ?? $machine['ciUser'] ?? $this->options['config']['user'] ?? ''),
@@ -1389,7 +1475,7 @@ class VMRobot extends ServerModule
             $description = (string)$this->input('description');
             $withMemory = Helpers::normalizeBoolField($this->input('with_memory'));
 
-            // Strictly sanitize snapshot name for Central API regex: /\A[A-Za-z][A-Za-z0-9_-]{1,39}\z/
+             
             $name = trim($rawName);
             $name = preg_replace('/[^A-Za-z0-9_\-]/', '_', $name);
             if (empty($name) || !preg_match('/^[A-Za-z]/', $name)) {
@@ -1597,14 +1683,15 @@ class VMRobot extends ServerModule
         return ['status' => 'successful', 'data' => array_slice($rows, 0, 100)];
     }
 
-    // -------------------------------------------------------------------------
-    // Private Helpers
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function getMachineId(bool $required = true): string
     {
         $this->guardBrowserDispatch();
         $id = trim((string)($this->options['config']['machine_id'] ?? ''));
+        if ($id === '') $id = $this->boundMachineId();
         if ($id !== '' && !$this->validUuid($id)) throw new Exception('Hizmet VM UUID değeri geçersiz.');
         if ($id === '' && $required) throw new Exception('Hizmetin doğrulanmış VM kimliği yok; tahmini VM üzerinde işlem yapılmaz.');
         return $id;
@@ -1684,7 +1771,7 @@ class VMRobot extends ServerModule
                 throw new Exception('İşlem için geçerli POST/CSRF doğrulaması gereklidir.');
             }
             if (empty($admin['id'])) {
-                // Service activation opens the stepper; guest readiness gates mutations.
+                 
                 $this->dispatchChecked = true;
                 try {
                     $state = $this->handle_get_status();
@@ -1726,7 +1813,7 @@ class VMRobot extends ServerModule
     private function eventLogger(): \WISECP\Modules\Servers\VMRobot\EventLogger
     {
         include_once __DIR__ . '/src/EventLogger.php';
-        // Never share journals between installations or provider/server assignments.
+         
         return new \WISECP\Modules\Servers\VMRobot\EventLogger(__DIR__ . '|' . ($this->server['id'] ?? '') . '|' . ($this->server['fields']['api_url'] ?? $this->server['hostname'] ?? ''));
     }
 
@@ -1736,11 +1823,11 @@ class VMRobot extends ServerModule
         $safe = \WISECP\Modules\Servers\VMRobot\EventLogger::safe($metadata);
         $id = (int)($this->service['id'] ?? 0);
         try { if ($id > 0) $this->eventLogger()->write($id, $action, $success, $safe); }
-        catch (\Throwable $error) { error_log('VMRobot 1.1.0 event journal unavailable for service ' . $id); }
+        catch (\Throwable $error) { error_log('VMRobot 1.1.2 event journal unavailable for service ' . $id); }
         try {
             $this->save_log($action, ['service_id' => $id, 'api_url' => ($this->api?->getBaseUrl() ?? '') . ($safe['path'] ?? '')],
                 ['success' => $success, 'http_code' => $safe['http_code'] ?? null], $safe);
-        } catch (\Throwable $error) { error_log('VMRobot 1.1.0 WISECP module log unavailable for service ' . $id); }
+        } catch (\Throwable $error) { error_log('VMRobot 1.1.2 WISECP module log unavailable for service ' . $id); }
         try {
             if ($id > 0 && class_exists('\Services') && method_exists('\Services', 'add_history')) {
                 $actor = 0;
@@ -1752,15 +1839,15 @@ class VMRobot extends ServerModule
                 }
                 \Services::add_history($actor, $id, 'VMRobot: ' . $action, ['success' => $success, 'metadata' => $safe]);
             }
-        } catch (\Throwable $error) { error_log('VMRobot 1.1.0 service history unavailable for service ' . $id); }
+        } catch (\Throwable $error) { error_log('VMRobot 1.1.2 service history unavailable for service ' . $id); }
     }
 
     private function serviceEvents(): array
     {
         include_once __DIR__ . '/src/EventLogger.php';
         $rows = [];
-        // Native history is shared by cron and every PHP worker; system temp
-        // journals alone can disappear or be isolated by the hosting runtime.
+         
+         
         if (class_exists('\WDB')) {
             try {
                 $query = \WDB::select()->from('events')->where('owner', '=', 'users_products')
@@ -1778,7 +1865,7 @@ class VMRobot extends ServerModule
                         'ip' => '-', 'outcome' => $success ? 'success' : 'failed', 'is_success' => $success];
                 }
                 if ($rows) return $rows;
-            } catch (\Throwable $error) { /* Older cores use the private journal fallback. */ }
+            } catch (\Throwable $error) {   }
         }
         try {
             foreach ($this->eventLogger()->read((int)($this->service['id'] ?? 0)) as $event) {
@@ -1870,119 +1957,6 @@ class VMRobot extends ServerModule
         if ($matches !== 1) throw new Exception('Seçilen kayıt hizmete ait değil veya belirsiz.');
     }
 
-    private function applyManualBindState(array $state, array $machine): array
-    {
-        $isManualOrPreexisting = !empty($this->options['config']['manual_bind'])
-            || empty($this->options['vmrobot_provisioning']['state']);
-        $vmid = (int)($machine['vmid'] ?? 0);
-        if ($isManualOrPreexisting && $vmid > 0
-            && in_array($state['status'] ?? '', ['running', 'stopped', 'shutdown', 'active'], true)) {
-            $state['ready'] = true;
-            $state['access_ready'] = true;
-            $state['can_manage'] = true;
-            $state['step'] = 4;
-        }
-        return $state;
-    }
-
-    public function handle_list_bindable_machines(): array
-    {
-        $this->guardBrowserDispatch();
-        if (!$this->isAdminSession()) {
-            return ['status' => 'error', 'message' => 'Bu işlem yalnızca yönetici oturumunda kullanılabilir.'];
-        }
-        $res = $this->api()->getMachines();
-        if (empty($res['success'])) {
-            return ['status' => 'error', 'message' => $res['error'] ?? 'Sanal makineler listelenemedi.'];
-        }
-        $rows = Helpers::extractList($res['data'] ?? []);
-        $list = [];
-        foreach ($rows as $m) {
-            if (!is_array($m)) continue;
-            $id = (string)($m['id'] ?? '');
-            if (!$this->validUuid($id)) continue;
-            $ip = (string)($m['ip'] ?? $m['ipv4'] ?? $m['ip_address'] ?? $m['ipAddress'] ?? '');
-            $list[] = [
-                'id'            => $id,
-                'vmid'          => (int)($m['vmid'] ?? 0),
-                'name'          => (string)($m['name'] ?? $m['hostname'] ?? 'VM'),
-                'node'          => (string)($m['node'] ?? ''),
-                'ip'            => $ip,
-                'status'        => strtolower((string)($m['status'] ?? 'unknown')),
-                'connection_id' => (string)($m['connection_id'] ?? $m['connectionId'] ?? $m['proxmox_connection_id'] ?? ''),
-            ];
-        }
-        return ['status' => 'successful', 'data' => $list];
-    }
-
-    public function handle_bind_machine(): array
-    {
-        $this->guardBrowserDispatch(true);
-        if (!$this->isAdminSession()) {
-            return ['status' => 'error', 'message' => 'Bu işlem yalnızca yönetici oturumunda kullanılabilir.'];
-        }
-        $rawTarget = trim((string)$this->input('machine_target', ''));
-        if ($rawTarget === '') {
-            $rawTarget = trim((string)$this->input('machine_id', ''));
-        }
-        if ($rawTarget === '') {
-            return ['status' => 'error', 'message' => 'Lütfen bir VM UUID veya Proxmox VMID girin.'];
-        }
-
-        $api = $this->api();
-        $machine = null;
-        if ($this->validUuid($rawTarget)) {
-            $res = $api->getMachine($rawTarget);
-            if (!empty($res['success'])) {
-                $machine = $res['data']['data'] ?? $res['data'] ?? null;
-            }
-        } elseif (ctype_digit($rawTarget) && (int)$rawTarget > 0) {
-            $targetVmid = (int)$rawTarget;
-            $res = $api->getMachines();
-            if (!empty($res['success'])) {
-                foreach (Helpers::extractList($res['data'] ?? []) as $row) {
-                    if (is_array($row) && (int)($row['vmid'] ?? 0) === $targetVmid) {
-                        $machine = $row;
-                        break;
-                    }
-                }
-            }
-        } else {
-            return ['status' => 'error', 'message' => 'Geçerli bir VM UUID veya sayısal Proxmox VMID girin.'];
-        }
-
-        if (!is_array($machine) || !$this->validUuid((string)($machine['id'] ?? ''))) {
-            return ['status' => 'error', 'message' => 'Belirtilen sanal makine VMRobot panelinde bulunamadı.'];
-        }
-
-        $id = (string)$machine['id'];
-        $connId = trim((string)($machine['connection_id'] ?? $machine['connectionId'] ?? $machine['proxmox_connection_id'] ?? ''));
-        $vmid = (int)($machine['vmid'] ?? 0);
-        $name = trim((string)($machine['name'] ?? $machine['hostname'] ?? ''));
-
-        $this->options['config'] = is_array($this->options['config'] ?? null) ? $this->options['config'] : [];
-        $this->options['config']['machine_id'] = $id;
-        $this->options['config']['manual_bind'] = true;
-        if ($vmid > 0) $this->options['config']['vmid'] = $vmid;
-        if ($name !== '' && empty($this->options['config']['hostname'])) {
-            $this->options['config']['hostname'] = $name;
-        }
-        if ($this->validUuid($connId)) {
-            $this->options['config']['connection_id'] = strtolower($connId);
-        }
-        unset($this->options['vmrobot_provisioning']);
-
-        $this->persistOptions();
-        $this->invalidateDashboard($id);
-        $this->recordEvent('service.manual_bind', true, ['machine_id' => $id, 'vmid' => $vmid]);
-
-        return [
-            'status' => 'successful',
-            'message' => 'Sanal makine hizmete başarıyla bağlandı.',
-            'machine_id' => $id,
-        ];
-    }
-
     private function isAdminSession(): bool
     {
         if (!class_exists('\UserManager')) return false;
@@ -1994,10 +1968,10 @@ class VMRobot extends ServerModule
         }
     }
 
-    /**
-     * Yedekleme lisans/erişim durumunu müşteri ve yönetici sınırına göre güvenli hazırlar.
-     * Satın alma/yenileme bağlantısı yalnızca aktif WISECP yönetici oturumlarına döndürülür.
-     */
+    
+
+
+
     private function buildBackupStatusPayload(array $cls): array
     {
         $isAdmin = $this->isAdminSession();
@@ -2044,7 +2018,7 @@ class VMRobot extends ServerModule
 
     private function consoleOrigins(): array
     {
-        // Never publish the private licensed panel hostname to customer HTML.
+         
         $origins = ['https://api-tr.vmrobot.io', 'https://tr-api2.vmrobot.io', 'https://api-tr-2.vmrobot.io', 'https://api-de.vmrobot.io'];
         $configured = trim((string)($this->server['fields']['console_origins'] ?? ''));
         foreach (preg_split('/[\s,]+/', $configured) as $origin) {
@@ -2071,7 +2045,7 @@ class VMRobot extends ServerModule
         } catch (\Throwable $error) { $this->recordEvent('provisioning.scheduler_failed', false); }
     }
 
-    /** Native scheduler only; never exposed through the customer method allowlist. */
+     
     public function synchronizeProvisioning(): array
     {
         if ((string)($_POST['operation'] ?? $_GET['operation'] ?? '') === 'use_module_method') {
@@ -2086,7 +2060,7 @@ class VMRobot extends ServerModule
         }
         if (!class_exists('\Services') || !method_exists('\Services', 'change_status')) throw new Exception('WISECP hizmet durum API kullanılamıyor.');
         $current = \Services::get((int)$this->service['id']);
-        // A concurrent cancellation/suspension must never be reactivated.
+         
         if (!in_array($current['status'] ?? '', ['inprocess','active'], true) || ($current['module'] ?? '') !== 'VMRobot') {
             return ['complete' => true, 'changed' => false];
         }

@@ -1,14 +1,14 @@
 <?php
 
-/**
- * VMRobot WISECP Module — English Language File
- */
-return [
-    // Module Definition
-    'name'                         => 'VMRobot',
-    'description'                  => 'VMRobot 1.1.0: Proxmox server automation, secure service management and service-scoped event logs.',
 
-    // Server Configuration Fields
+
+
+return [
+     
+    'name'                         => 'VMRobot',
+    'description'                  => 'VMRobot 1.1.2: Proxmox server automation, secure service management and service-scoped event logs.',
+
+     
     'field-api-url'                => 'API URL',
     'field-api-url-desc'           => 'Your hosting company VMRobot panel URL, e.g. https://panel.example.com. Regional api-tr, api-tr-2 and api-de connections are signed by your panel; do not enter a regional API URL here.',
     'field-insecure-ssl'           => 'Skip SSL Verification',
@@ -17,7 +17,7 @@ return [
     'field-console-origins' => 'Allowed Console Origins',
     'field-console-origins-desc' => 'Enter exact HTTPS origins for additional console hosts, separated by spaces. VMRobot regional console origins are allowed automatically.',
 
-    // Product Configuration Fields
+     
     'product-plan'                 => 'VMRobot Plan',
     'product-plan-desc'            => 'Default hardware plan to provision when ordered.',
     'product-os-template'          => 'Default OS Template',
@@ -27,7 +27,7 @@ return [
     'product-pool'                 => 'Resource Pool',
     'product-pool-desc'            => 'Proxmox resource pool for the virtual machine.',
 
-    // Provisioning & Stepper
+     
     'welcome'                      => 'Welcome',
     'subtitle'                     => 'Your virtual server is being provisioned on VMRobot infrastructure',
     'step1_base'                   => 'Preparing disk volume...',
@@ -45,7 +45,7 @@ return [
     'setup_completed'              => 'Setup 100% completed! Opening management panel...',
     'setup_error_title'            => 'Provisioning Error',
 
-    // Tabs
+     
     'tab_overview'                 => 'Overview',
     'tab_graphics'                 => 'Graphs',
     'tab_backups'                  => 'Backups',
@@ -55,7 +55,7 @@ return [
     'tab_settings'                 => 'Management & Rebuild',
     'vnc_console'                  => 'VNC CONSOLE',
 
-    // Statuses & Resources
+     
     'status_running'               => 'ACTIVE (RUNNING)',
     'status_stopped'               => 'STOPPED',
     'cpu'                          => 'CPU',
@@ -63,7 +63,7 @@ return [
     'disk'                         => 'STORAGE',
     'network'                      => 'NETWORK / TRAFFIC',
 
-    // Server Info
+     
     'server_info_title'            => 'Server Details & Access',
     'server_name'                  => 'Server Name',
     'username'                     => 'Username',
@@ -80,7 +80,7 @@ return [
     'show_hide_pass'               => 'Show / Hide Password',
     'calculating'                  => 'Calculating...',
 
-    // Password & Rebuild
+     
     'change_pass_title'            => 'Change Root Password',
     'change_pass_desc'             => 'Instantly updates root password via QEMU Guest Agent while server is running.',
     'new_password'                 => 'New Root Password',
@@ -93,7 +93,7 @@ return [
     'new_pass_opt_placeholder'     => 'Leave blank to preserve current password',
     'btn_reinstall'                => 'Reinstall OS (Reset All Data)',
 
-    // Backups & Storage Targets
+     
     'backups_title'                => 'Server Backups & Storage Targets',
     'backups_desc'                 => 'Automated and instant backup records.',
     'create_backup_btn'            => 'Take Backup',
@@ -123,7 +123,7 @@ return [
     'target_refresh_btn'           => 'Refresh Target',
     'select_backup_target'         => 'Select Backup Storage Target:',
 
-    // Snapshots
+     
     'snapshots_title'              => 'Snapshot Management',
     'snapshots_desc'               => 'Freeze server state at this moment and roll back anytime.',
     'create_snapshot_btn'          => 'Create Snapshot',
@@ -134,7 +134,7 @@ return [
     'snapshot_delete_btn'          => 'Delete',
     'no_snapshots_found'           => 'No snapshot records found for this server.',
 
-    // Network & Reverse DNS
+     
     'rdns_title'                   => 'Reverse DNS (rDNS / PTR) Management',
     'rdns_desc'                    => 'Configure the PTR record for your server IP (e.g. mail.yourdomain.com).',
     'rdns_ip'                      => 'IP Address',
@@ -143,7 +143,7 @@ return [
     'rdns_update_btn'              => 'Update PTR Record',
     'rdns_not_assigned'            => 'rDNS cannot be managed because no IP is assigned yet.',
 
-    // Activity Logs
+     
     'activity_title'               => 'Activity Logs & History',
     'activity_desc'                => 'Recent actions performed on the server and account.',
     'activity_action'              => 'Action',
@@ -152,7 +152,7 @@ return [
     'activity_date'                => 'Date',
     'no_activity_found'            => 'No activity history found yet.',
 
-    // Messages & Confirmations
+     
     'msg_start'                    => 'Server successfully started.',
     'msg_stop'                     => 'Server force stopped immediately.',
     'msg_reboot'                   => 'Server successfully rebooted.',
@@ -197,4 +197,7 @@ return [
     'backup_addon_expired'         => 'Backup service is temporarily unavailable. Please contact our support team.',
     'backup_token_forbidden'       => 'Backup operations are currently unavailable due to permission restrictions. Please contact support.',
     'backup_storage_unavailable'   => 'Backup storage is currently unreachable. Please try again shortly.',
+    'svc-machine-id'             => 'VMRobot machine (VMID or UUID)',
+    'svc-machine-id-ph'          => 'Proxmox VMID or machine UUID',
+    'svc-machine-id-desc'        => 'Links a VM imported into the panel to this service; nothing is installed. If the service is cancelled, the linked VM is deleted too.',
 ];

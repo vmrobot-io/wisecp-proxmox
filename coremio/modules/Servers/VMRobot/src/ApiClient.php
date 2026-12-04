@@ -2,12 +2,12 @@
 
 namespace WISECP\Modules\Servers\VMRobot;
 
-/**
- * VMRobot API Client for WISECP v5
- *
- * Handles all HTTP REST communication with VMRobot API v1.
- * Supports token authentication, cURL multi-requests, retry handling, and rate limiting.
- */
+
+
+
+
+
+
 class ApiClient
 {
     private string $apiKey;
@@ -18,11 +18,11 @@ class ApiClient
     private int $timeout = 15;
     private static array $runtimeCache = [];
 
-    /**
-     * @param string $apiKey  API Key / Bearer Token
-     * @param string $baseUrl Base API URL, e.g. https://customer.vmrobot.io
-     * @param bool   $insecureSsl Disable SSL verification (dev only)
-     */
+    
+
+
+
+
     public function __construct(string $apiKey, string $baseUrl = 'https://customer.vmrobot.io', bool $insecureSsl = false)
     {
         $key = trim($apiKey, " \t\n\r\0\x0B\"'");
@@ -44,7 +44,7 @@ class ApiClient
         }
         $url = preg_replace('#/api/v1$#i', '', $url);
         $this->baseUrl = rtrim($url, '/') . '/api/v1';
-        // Credentials must always be protected by certificate and hostname verification.
+         
         $this->insecureSsl = false;
     }
 
@@ -58,9 +58,9 @@ class ApiClient
         return $this->baseUrl;
     }
 
-    // -------------------------------------------------------------------------
-    // Core HTTP Methods
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function get(string $path, array $params = []): array
     {
@@ -71,12 +71,12 @@ class ApiClient
         return $this->request('GET', $url);
     }
 
-    // -------------------------------------------------------------------------
-    // Persistent File-Based & Memory Caching
-    // -------------------------------------------------------------------------
+     
+     
+     
 
-    // API responses may contain credentials or customer data: cache only in this PHP process.
-    // Retain legacy entry points without writing public or shared disk caches.
+     
+     
     public static function getFileCache(string $key, int $ttl, string $tag = ''): ?array { return null; }
     public static function setFileCache(string $key, array $data, string $tag = ''): void {}
     public static function clearFileCache(?string $pattern = null): void
@@ -135,9 +135,9 @@ class ApiClient
         return $this->request('DELETE', $this->baseUrl . $path, $data, $customTimeout);
     }
 
-    // -------------------------------------------------------------------------
-    // cURL Multi-Request
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function multiGet(array $requests, array $ttls = []): array
     {
@@ -182,7 +182,7 @@ class ApiClient
             curl_setopt_array($handle, [CURLOPT_URL => $this->baseUrl . $path, CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT => $this->timeout, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-                CURLOPT_HTTPHEADER => ['Accept: application/json', 'User-Agent: VMRobot-WISECP-Module/1.1.0',
+                CURLOPT_HTTPHEADER => ['Accept: application/json', 'User-Agent: VMRobot-WISECP-Module/1.1.2',
                     'Authorization: Bearer ' . $this->apiKey]]);
             curl_multi_add_handle($multi, $handle);
             $handles[$key] = $handle;
@@ -204,9 +204,9 @@ class ApiClient
         return $responses;
     }
 
-    // -------------------------------------------------------------------------
-    // System & Ping
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function ping(): array
     {
@@ -228,9 +228,9 @@ class ApiClient
         return $fresh ? $this->get('/license', ['fresh' => 1]) : $this->getCached('/license', ['fresh' => 0], 300);
     }
 
-    // -------------------------------------------------------------------------
-    // Machine Operations
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function getMachines(array $params = []): array
     {
@@ -269,7 +269,7 @@ class ApiClient
             if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i', $mId)) continue;
             $mName = (string)($m['name'] ?? $m['hostname'] ?? '');
             $mIp = (string)($m['ip'] ?? $m['ipv4'] ?? $m['ip_address'] ?? '');
-            if (!$identifier && !$name) continue; // An IP alone is not a stable service identity.
+            if (!$identifier && !$name) continue;  
             if ($identifier && $mId !== $identifier) continue;
             if ($name && strcasecmp($mName, $name) !== 0) continue;
             if ($ip && $mIp !== $ip) continue;
@@ -331,9 +331,9 @@ class ApiClient
         return $this->post('/machines/' . rawurlencode($id) . '/reinstall', $data, $timeout);
     }
 
-    // -------------------------------------------------------------------------
-    // Connections & Nodes
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function getConnections(bool $useCache = true): array
     {
@@ -347,7 +347,7 @@ class ApiClient
             return $useCache ? $this->getCached($path, [], 300) : $this->get($path);
         }
 
-        // When no connection specified, fetch from all active cluster connections
+         
         $connRes = $this->getConnections($useCache);
         $conns = Helpers::extractList($connRes['data'] ?? []);
         if (empty($conns)) {
@@ -413,13 +413,13 @@ class ApiClient
         return $useCache ? $this->getCached('/pools', [], 300) : $this->get('/pools');
     }
 
-    // -------------------------------------------------------------------------
-    // Backups & Targets
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function getBackups(string $id): array
     {
-        // The panel allows 45 seconds for a remote storage listing.
+         
         return $this->request('GET', $this->baseUrl . '/machines/' . rawurlencode($id) . '/backups', [], 55);
     }
 
@@ -461,9 +461,9 @@ class ApiClient
         return $this->post('/backup/targets/' . rawurlencode($targetId) . '/refresh');
     }
 
-    // -------------------------------------------------------------------------
-    // Snapshots
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function getSnapshots(string $id): array
     {
@@ -491,9 +491,9 @@ class ApiClient
         return $this->delete('/machines/' . rawurlencode($id) . '/snapshots/' . rawurlencode($snapId));
     }
 
-    // -------------------------------------------------------------------------
-    // ISO Management
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function getIsoList(): array
     {
@@ -510,9 +510,9 @@ class ApiClient
         return $this->failure('ISO management is not supported by API v1.', 501);
     }
 
-    // -------------------------------------------------------------------------
-    // Reverse DNS & Firewall
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function getRdns(bool $useCache = false): array
     {
@@ -546,9 +546,9 @@ class ApiClient
         return $this->delete('/machines/' . urlencode($id) . '/firewall/rules/' . urlencode($ruleId));
     }
 
-    // -------------------------------------------------------------------------
-    // VNC Console & Metrics & Logs
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     public function getVncConsole(string $id, ?string $clientIp = null): array
     {
@@ -583,9 +583,9 @@ class ApiClient
         return $res;
     }
 
-    // -------------------------------------------------------------------------
-    // Private Request Executor
-    // -------------------------------------------------------------------------
+     
+     
+     
 
     private function failure(string $message, int $httpCode = 0, string $errorCode = ''): array
     {
@@ -597,7 +597,7 @@ class ApiClient
         $ch = curl_init();
         $options = [CURLOPT_URL => $url, CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json',
-                'User-Agent: VMRobot-WISECP-Module/1.1.0', 'Authorization: Bearer ' . $this->apiKey],
+                'User-Agent: VMRobot-WISECP-Module/1.1.2', 'Authorization: Bearer ' . $this->apiKey],
             CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
         if ($method !== 'GET' && !empty($data)) $options[CURLOPT_POSTFIELDS] = json_encode($data, JSON_THROW_ON_ERROR);
@@ -666,7 +666,7 @@ class ApiClient
         }
         $result = ['success' => $success, 'data' => $validJson ? $decoded : null, 'error' => $error, 'error_code' => $errorCode, 'httpCode' => $code];
         if ($method !== 'GET') {
-            // A timed-out mutation may still have run remotely; invalidate on every attempt.
+             
             foreach (self::$runtimeCache as $key => $entry) {
                 if (($entry['scope'] ?? '') === $this->cacheScope()) unset(self::$runtimeCache[$key]);
             }
@@ -675,7 +675,7 @@ class ApiClient
             try { ($this->eventCallback)(['action' => 'api.request', 'method' => $method,
                 'path' => explode('?', $path, 2)[0], 'success' => $success, 'http_code' => $code,
                 'duration_ms' => (int)round((microtime(true) - $start) * 1000), 'attempts' => $attempts]); }
-            catch (\Throwable $e) { /* Logging failure must not replay or abort a remote operation. */ }
+            catch (\Throwable $e) {   }
         }
         return $result;
     }

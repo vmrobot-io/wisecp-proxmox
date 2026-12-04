@@ -1,7 +1,7 @@
 <?php
 namespace VMRobotCheckout;
 
-/** Public checkout data contains only eligible template identifiers and labels. */
+ 
 final class Catalog
 {
     public static function defaultRows(): array
@@ -9,10 +9,10 @@ final class Catalog
         return [];
     }
 
-    /**
-     * Panel 1.5–1.6.25 şablon indirme/hazır olma durumlarını kontrol eder.
-     * İndirilen, bekleyen, iptal edilen, başarısız veya pasif şablonlar listelenmez.
-     */
+    
+
+
+
     public static function isRowAvailable(array $row): bool
     {
         foreach (['is_active', 'isActive', 'active', 'enabled'] as $flag) {
@@ -183,9 +183,9 @@ final class Catalog
         return $out;
     }
 
-    /**
-     * Şablonun minimum kaynak gereksinimlerini ürünün tanımlı kaynaklarıyla karşılaştırır.
-     */
+    
+
+
     public static function meetsResources(array $row, array $resources): ?string
     {
         $cores    = (int)($resources['cores'] ?? 0);
@@ -215,9 +215,9 @@ final class Catalog
         return $name . ' için bu paketin kaynakları yetersiz (' . implode(', ', $missing) . ' gerekir).';
     }
 
-    /**
-     * Ürün kaynaklarının karşılamadığı şablonları listeden eler.
-     */
+    
+
+
     public static function filterForResources(array $rows, array $resources): array
     {
         return array_values(array_filter($rows, static function (array $row) use ($resources): bool {
@@ -245,7 +245,7 @@ final class Catalog
 
         $html='';
 
-        // 1. Sunucu Yapılandırması (Ana Bilgisayar Adı & Root Şifresi)
+         
         if ($hostnameField!=='' || $passwordField!=='') {
             $html.='<div class="card vmrc-card-section" data-vmrc-server>'
                 .'<div class="card-body p-4">'
@@ -294,7 +294,7 @@ final class Catalog
             $html.='</div></div></div>';
         }
 
-        // 2. İşletim Sistemi ve Uygulamalar Bölümü (Sunucu Lokasyonu tamamen kaldırıldı)
+         
         $html.='<div class="card vmrc-card-section vmrc" data-vmrc>'
             .'<div class="card-body p-4">'
             .'<div class="vmrc-section-header">'

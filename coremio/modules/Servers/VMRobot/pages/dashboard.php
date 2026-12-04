@@ -1,22 +1,21 @@
 <?php
-/**
- * VMRobot WISECP v5 Management Dashboard
- * Netiyo / Gilroy / Solar Icons Ultra Premium Theme
- *
- * @var \WISECP\Modules\Servers\VMRobot $module
- */
+
+
+
+
+
+
 
 use WISECP\Modules\Servers\VMRobot\Helpers;
 
-// Escape script delimiters as well as quotes in browser context values.
+ 
 $vmrJson = static function ($value) {
     return json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 };
 
 $data           = $module->dashboard_data();
 $state          = $data['state'] ?? [];
-$showAdminBind  = !empty($data['is_admin']) && empty($data['machine_id']);
-$isProvisioning = !($state['can_manage'] ?? false) && !$showAdminBind;
+$isProvisioning = !($state['can_manage'] ?? false);
 $vmName         = htmlspecialchars($module->options['domain'] ?? $module->service['name'] ?? 'Virtual Server');
 $ip             = htmlspecialchars($state['ip'] ?? 'Atanmadı', ENT_QUOTES, 'UTF-8');
 $status         = htmlspecialchars($state['status'] ?? 'unknown');
@@ -82,7 +81,7 @@ if (preg_match('/windows[-_]server[-_](\d+)/i', $displayOsName, $m)) {
     $displayOsName = 'Rocky Linux ' . $m[1];
 }
 
-// Missing telemetry is distinct from a newly booted guest with zero uptime.
+ 
 $uptimeSec = Helpers::machineUptime($data['machine'] ?? []);
 $runtimeStatus = $data['machine']['runtime']['status'] ?? ($state['status'] ?? 'unknown');
 $uptimeFormatted = in_array($runtimeStatus, ['stopped','shutdown','offline'], true) ? 'Kapalı' : 'Ölçüm alınıyor…';
@@ -102,7 +101,7 @@ if (empty($moduleUrl) || $moduleUrl === '/') {
     $moduleUrl = $proto . ($_SERVER['HTTP_HOST'] ?? '') . '/coremio/modules/Servers/VMRobot/';
 }
 
-// Clean CSRF token (strip HTML tag if returned as <input...>)
+ 
 $rawCsrf   = class_exists('\Validation') ? \Validation::get_csrf_token('services') : '';
 $csrfToken = '';
 if (!empty($rawCsrf)) {
@@ -113,8 +112,8 @@ if (!empty($rawCsrf)) {
     }
 }
 
-// Controller endpoint for module AJAX actions
-// In WISECP client area, /hizmet/{id} is display-only friendly URL; controller is /hizmetlerim?id={id}
+ 
+ 
 $serviceId = (int)($module->service['id'] ?? 0);
 $areaLink  = $module->area_link ?? '';
 if (!empty($areaLink) && preg_match('/\/hizmet\/(\d+)/', $areaLink, $m)) {
@@ -131,11 +130,11 @@ if (empty($areaLink) && $serviceId > 0) {
     }
 }
 
-// Service expiry calculation for overview sidebar
+ 
 $cDate            = $module->service['cdate'] ?? date('Y-m-d');
 $dueDate          = $module->service['duedate'] ?? date('Y-m-d', strtotime('+30 days'));
 
-// Lifetime / One-Time service detection (e.g. duedate in 1881, 0000-00-00, or period is onetime/lifetime/free)
+ 
 $periodKey        = strtolower((string)($module->service['period'] ?? $module->service['billingcycle'] ?? $module->service['payment_type'] ?? ''));
 $isLifetime       = false;
 if (in_array($periodKey, ['onetime', 'one-time', 'free', 'lifetime', 'none', 'once'], true)
@@ -168,145 +167,17 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
     ? (string)\Money::currency_code($serviceCurrencyId) : '—';
 ?>
 
-<!-- Global Stylesheet and Fonts (Synchronously Inlined to Eliminate FOUC) -->
+
 <style id="vmr-inline-css">
 <?= file_exists(__DIR__ . '/../assets/style/app.css') ? file_get_contents(__DIR__ . '/../assets/style/app.css') : '' ?>
 </style>
-<link rel="stylesheet" href="<?= $moduleUrl ?>assets/style/app.css?v=<?= file_exists(__DIR__ . '/../assets/style/app.css') ? filemtime(__DIR__ . '/../assets/style/app.css') : '1.1.0' ?>">
+<link rel="stylesheet" href="<?= $moduleUrl ?>assets/style/app.css?v=<?= file_exists(__DIR__ . '/../assets/style/app.css') ? filemtime(__DIR__ . '/../assets/style/app.css') : '1.1.2' ?>">
 <script defer src="https://code.iconify.design/iconify-icon/1.0.8/iconify-icon.min.js"></script>
 
 
-<!-- ========================================================================= -->
-<!-- 0. ADMIN MEVCUT VM BAĞLAMA EKRANI (machine_id BOŞSA YALNIZCA ADMIN'DE)   -->
-<!-- ========================================================================= -->
-<?php if ($showAdminBind): ?>
-<div id="vmr-admin-bind-screen" class="vmr-stepper-dark" style="display:block; text-align:left; max-width:680px; margin:20px auto; padding:28px 32px;">
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;">
-        <div>
-            <h1 style="font-size:20px; margin:0 0 6px 0; text-align:left;">Mevcut Sanal Makineyi Bağla</h1>
-            <p style="margin:0; font-size:13px; color:#94a3b8;">Bu hizmete henüz bir VM tanımlanmamış. Kurulum ekranı yerine doğrudan mevcut bir Proxmox VMID veya VMRobot VM UUID bağlayabilirsiniz.</p>
-        </div>
-    </div>
 
-    <div id="vmr-bind-alert" style="display:none; padding:10px 14px; border-radius:6px; margin-bottom:14px; font-size:13px;"></div>
 
-    <div style="margin-bottom:16px;">
-        <label style="display:block; font-size:12px; font-weight:600; color:#cbd5e1; margin-bottom:6px;">VMRobot Panelinden Seç (Opsiyonel)</label>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <select id="vmr-bind-select" style="flex:1; min-width:240px; background:#0b0d14; color:#f4f4f5; border:1px solid #2f354b; border-radius:6px; padding:9px 12px; font-size:13px;">
-                <option value="">-- Önce makineleri yükleyin veya aşağıya VMID/UUID yazın --</option>
-            </select>
-            <button type="button" id="vmr-bind-load-btn" style="background:#181c27; color:#f4f4f5; border:1px solid #2f354b; border-radius:6px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer;">Makineleri Getir</button>
-        </div>
-    </div>
 
-    <div style="margin-bottom:18px;">
-        <label for="vmr-bind-input" style="display:block; font-size:12px; font-weight:600; color:#cbd5e1; margin-bottom:6px;">VM UUID veya Proxmox VMID</label>
-        <input id="vmr-bind-input" type="text" placeholder="Örn: 105 veya 019fde3c-28a6-714b-929f-07d2402019ac" style="width:100%; box-sizing:border-box; background:#0b0d14; color:#f4f4f5; border:1px solid #2f354b; border-radius:6px; padding:10px 12px; font-size:13px; font-family:monospace;">
-    </div>
-
-    <div style="display:flex; align-items:center; justify-content:flex-end; gap:10px;">
-        <button type="button" id="vmr-bind-submit-btn" style="background:#a3e635; color:#050505; border:none; border-radius:6px; padding:10px 20px; font-size:13px; font-weight:700; cursor:pointer;">Hizmete Bağla</button>
-    </div>
-</div>
-<script>
-(function () {
-    var box = document.getElementById('vmr-admin-bind-screen');
-    if (!box) return;
-    var loadBtn = document.getElementById('vmr-bind-load-btn');
-    var sel = document.getElementById('vmr-bind-select');
-    var inp = document.getElementById('vmr-bind-input');
-    var submitBtn = document.getElementById('vmr-bind-submit-btn');
-    var alertBox = document.getElementById('vmr-bind-alert');
-    var endpoint = <?= $vmrJson($areaLink) ?>;
-    var csrf = <?= $vmrJson($csrfToken) ?>;
-
-    function showAlert(msg, ok) {
-        alertBox.style.display = 'block';
-        alertBox.style.background = ok ? 'rgba(74,222,128,0.12)' : 'rgba(248,113,113,0.12)';
-        alertBox.style.border = '1px solid ' + (ok ? 'rgba(74,222,128,0.35)' : 'rgba(248,113,113,0.35)');
-        alertBox.style.color = ok ? '#86efac' : '#fca5a5';
-        alertBox.textContent = msg;
-    }
-
-    if (sel) {
-        sel.addEventListener('change', function () {
-            if (sel.value) inp.value = sel.value;
-        });
-    }
-
-    if (loadBtn) {
-        loadBtn.addEventListener('click', function () {
-            loadBtn.disabled = true;
-            loadBtn.textContent = 'Yükleniyor...';
-            var sep = endpoint.indexOf('?') !== -1 ? '&' : '?';
-            fetch(endpoint + sep + 'operation=use_module_method&method=list_bindable_machines', {
-                credentials: 'same-origin',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.status === 'successful' && Array.isArray(res.data)) {
-                    sel.innerHTML = '<option value="">-- Bir sanal makine seçin (' + res.data.length + ') --</option>';
-                    res.data.forEach(function (m) {
-                        var opt = document.createElement('option');
-                        opt.value = m.id;
-                        opt.textContent = (m.name || 'VM') + ' · VMID ' + (m.vmid || '-') + (m.ip ? ' · ' + m.ip : '') + (m.node ? ' · ' + m.node : '') + ' (' + (m.status || 'unknown') + ')';
-                        sel.appendChild(opt);
-                    });
-                    if (!res.data.length) showAlert('Panelde bağlı sanal makine bulunamadı.', false);
-                } else {
-                    showAlert((res && res.message) || 'Makineler yüklenemedi.', false);
-                }
-            }).catch(function () {
-                showAlert('Sunucu ile iletişim kurulamadı.', false);
-            }).finally(function () {
-                loadBtn.disabled = false;
-                loadBtn.textContent = 'Makineleri Getir';
-            });
-        });
-    }
-
-    if (submitBtn) {
-        submitBtn.addEventListener('click', function () {
-            var target = (inp.value || '').trim();
-            if (!target) {
-                showAlert('Lütfen bir VM UUID veya Proxmox VMID girin.', false);
-                return;
-            }
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Bağlanıyor...';
-            var fd = new FormData();
-            fd.append('operation', 'use_module_method');
-            fd.append('method', 'bind_machine');
-            fd.append('token', csrf);
-            fd.append('machine_target', target);
-
-            fetch(endpoint, {
-                method: 'POST',
-                body: fd,
-                credentials: 'same-origin',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.status === 'successful') {
-                    showAlert(res.message || 'Bağlandı, sayfa yenileniyor...', true);
-                    setTimeout(function () { window.location.reload(); }, 600);
-                } else {
-                    showAlert((res && res.message) || 'Bağlama başarısız oldu.', false);
-                }
-            }).catch(function () {
-                showAlert('Sunucu ile iletişim kurulamadı.', false);
-            }).finally(function () {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Hizmete Bağla';
-            });
-        });
-    }
-})();
-</script>
-<?php endif; ?>
-
-<!-- ========================================================================= -->
-<!-- 1. KURULUM / HOŞ GELDİNİZ EKRANI (DARK PREMIUM STEPPER)                     -->
-<!-- ========================================================================= -->
 <div id="vmr-setup-screen" class="vmr-stepper-dark" style="display:<?= $isProvisioning ? 'block' : 'none' ?>;">
     <h1><?= htmlspecialchars($lang['vmr_welcome'] ?? 'Sunucunuz Hazırlanıyor') ?></h1>
     <p><?= htmlspecialchars($lang['vmr_subtitle'] ?? 'Lütfen bekleyin, sanal makineniz ve işletim sisteminiz yapılandırılıyor.') ?></p>
@@ -334,7 +205,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         </div>
     </div>
 
-    <!-- Setup Error Box -->
+    
     <div id="vmr-setup-error-box" style="display:none; max-width:520px; margin: 25px auto 0 auto; background: rgba(220,53,69,0.15); border: 1px solid #dc3545; color: #ff8080; padding: 14px 18px; border-radius: 8px; font-size: 14px; text-align: center;">
         <div id="vmr-setup-error-text"></div>
         <button type="button" onclick="window.location.reload();" style="margin-top:12px; background:#ff7700; color:#000; border:none; padding:7px 18px; border-radius:4px; font-weight:600; cursor:pointer; font-size:13px;"><?= htmlspecialchars($lang['retry'] ?? 'Tekrar Dene') ?></button>
@@ -346,18 +217,18 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
     </div>
 </div>
 
-<!-- ========================================================================= -->
-<!-- 2. YÖNETİM PANELİ (ULTRA MODERN GILROY + SOLAR ICONS THEME)                 -->
-<!-- ========================================================================= -->
+
+
+
 <div id="vmr-management-panel" class="vmr-wrapper" style="display:<?= $isProvisioning ? 'none' : 'block' ?>;">
 
-    <!-- Dynamic Alert Box -->
+    
     <div id="vmr-ajax-alert" class="alert-box" style="display:none; transition: all 0.3s ease;">
         <iconify-icon id="vmr-ajax-alert-icon" icon="solar:check-circle-bold-duotone" width="22" height="22"></iconify-icon>
         <div id="vmr-ajax-alert-text"></div>
     </div>
 
-    <!-- HEADER SECTION -->
+    
     <div class="ny-header">
         <div class="header-left">
             <div class="d-flex align-items-center mb-2" style="gap:12px;">
@@ -373,7 +244,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
             </div>
         </div>
 
-        <!-- CONTROLS CONTAINER -->
+        
         <div class="controls-container">
             <div class="control-group-vibrant" id="vmr_live_controls">
                 <?php if ($status !== 'running'): ?>
@@ -392,7 +263,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         </div>
     </div>
 
-    <!-- TAB NAVIGATION -->
+    
     <div class="ny-nav">
         <a href="javascript:void(0)" class="nav-link-c active" id="vmr-nav-overview" onclick="vmrShowTab('overview', this)"><iconify-icon icon="solar:widget-2-bold-duotone"></iconify-icon> <?= htmlspecialchars($lang['tab_overview'] ?? 'Genel Bakış') ?></a>
         <a href="javascript:void(0)" class="nav-link-c" id="vmr-nav-graphics" onclick="vmrShowTab('graphics', this)"><iconify-icon icon="solar:chart-2-bold-duotone"></iconify-icon> <?= htmlspecialchars($lang['tab_graphics'] ?? 'Grafikler') ?></a>
@@ -403,12 +274,12 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         <a href="javascript:void(0)" class="nav-link-c" id="vmr-nav-settings" onclick="vmrShowTab('settings', this)"><iconify-icon icon="solar:settings-minimalistic-bold-duotone"></iconify-icon> <?= htmlspecialchars($lang['tab_settings'] ?? 'Ayarlar & Format') ?></a>
     </div>
 
-    <!-- TAB 1: GENEL BAKIŞ (OVERVIEW) -->
+    
     <div id="vmr-tab-overview" class="vmr-tab-content active">
         <div class="vmr-overview-grid">
-            <!-- Left Column: Metrics & Server Details -->
+            
             <div class="vmr-overview-main">
-                <!-- 4 Rings Metric Cards -->
+                
                 <div class="vmr-overview-metrics">
                     <div class="col-6 col-md-3">
                         <div class="metric-card-fixed">
@@ -447,7 +318,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
                     </div>
                 </div>
 
-                <!-- Sunucu Detay Bilgileri Kartı -->
+                
                 <div class="info-card">
                     <div class="info-header">
                         <div class="d-flex align-items-center gap-2">
@@ -461,7 +332,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
 
                     <div class="info-body">
                         <div class="vmr-server-details-grid">
-                            <!-- Left Column -->
+                            
                             <div class="col-md-6 border-end-custom">
                                 <div class="info-row"><span class="lbl"><iconify-icon icon="solar:server-bold-duotone"></iconify-icon> Sunucu Adı</span><span class="val" id="vmr_live_info_name"><?= $vmName ?></span></div>
                                 <div class="info-row"><span class="lbl"><iconify-icon icon="solar:user-bold-duotone"></iconify-icon> Kullanıcı</span><span class="val fw-bold" id="vmr_live_info_user"><?= htmlspecialchars($defaultUser) ?></span></div>
@@ -484,7 +355,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
                                 <div class="info-row"><span class="lbl"><iconify-icon icon="solar:clock-circle-bold-duotone"></iconify-icon> Çalışma Süresi</span><span class="val" id="vmr_uptime_val" style="color:#10B981;font-weight:700;"><?= $uptimeFormatted ?></span></div>
                             </div>
 
-                            <!-- Right Column -->
+                            
                             <div class="col-md-6 ps-md-3">
                                 <div class="info-row"><span class="lbl"><iconify-icon icon="solar:global-bold-duotone"></iconify-icon> IP Adresi</span><span class="val" id="vmr_live_info_ip"><?= $ip ?></span></div>
                                 <div class="info-row"><span class="lbl"><iconify-icon icon="solar:routing-2-bold-duotone"></iconify-icon> Ağ Geçidi</span><span class="val"><?= $gateway ?></span></div>
@@ -514,7 +385,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
                 </div>
             </div>
 
-            <!-- Right Column: Service Expiry & Quick Actions -->
+            
             <div class="vmr-overview-side">
                 <div class="service-card-pro text-center">
                     <iconify-icon icon="solar:calendar-mark-bold-duotone" class="bg-icon"></iconify-icon>
@@ -552,7 +423,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
                     </div>
                 </div>
 
-                <!-- Quick Action Cards -->
+                
                 <div class="mb-4">
                     <div class="action-item" onclick="vmrShowTab('settings', document.getElementById('vmr-nav-settings'))">
                         <iconify-icon icon="solar:key-minimalistic-square-3-bold-duotone" width="24" height="24" style="color:var(--vmr-primary);"></iconify-icon>
@@ -569,7 +440,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         </div>
     </div>
 
-    <!-- TAB 2: GRAFİKLER (GRAPHICS / CHARTS) -->
+    
     <div id="vmr-tab-graphics" class="vmr-tab-content" style="display:none;">
         <div class="info-card p-4">
             <div class="graph-toolbar">
@@ -614,7 +485,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         </div>
     </div>
 
-    <!-- TAB 3: ANLIK GÖRÜNTÜ (SNAPSHOTS) -->
+    
     <div id="vmr-tab-snapshots" class="vmr-tab-content" style="display:none;">
         <div class="info-card p-4">
             <div id="vmr-snapshot-alert" class="alert-box success mb-3" style="display:none;">
@@ -632,7 +503,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
                 </button>
             </div>
 
-            <!-- Create Snapshot Form Box -->
+            
             <div id="vmr-snapshot-create-box" class="vmr-sub-box mb-4" style="display:none;">
                 <h6 class="fw-bold vmr-text-title mb-3"><iconify-icon icon="solar:camera-bold-duotone" class="me-1 text-primary"></iconify-icon> Yeni Anlık Görüntü</h6>
                 <form onsubmit="return vmrCreateSnapshot(event, this);">
@@ -702,7 +573,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         </div>
     </div>
 
-    <!-- TAB 4: YEDEKLER (BACKUPS & MULTI-TARGET STORAGE) -->
+    
     <div id="vmr-tab-backups" class="vmr-tab-content" style="display:none;">
         <?php if (!empty($data['backup_error'])): ?>
             <div class="alert-box danger mb-3" role="alert"><?= htmlspecialchars($data['backup_error']) ?></div>
@@ -740,7 +611,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
                 </form>
             </div>
 
-            <!-- Backup List Table -->
+            
             <div class="table-responsive mb-4">
                 <table class="table table-custom">
                     <thead>
@@ -790,7 +661,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         </div>
     </div>
 
-    <!-- TAB 5: AĞ & REVERSE DNS (NETWORK) -->
+    
     <div id="vmr-tab-network" class="vmr-tab-content" style="display:none;">
         <div class="info-card p-4 mb-4">
             <h5 class="fw-bold text-dark mb-1" style="font-size:1.15rem;">Ağ Yapılandırması ve IP Yönetimi</h5>
@@ -830,7 +701,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
                 </table>
             </div>
 
-            <!-- PTR Form & Specs -->
+            
             <div class="row g-4">
                 <div class="col-md-6">
                     <div class="vmr-sub-box">
@@ -875,7 +746,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         </div>
     </div>
 
-    <!-- TAB 6: İŞLEM GEÇMİŞİ (ACTIVITY LOGS) -->
+    
     <div id="vmr-tab-activity" class="vmr-tab-content" style="display:none;">
         <div class="info-card p-4">
             <h5 class="fw-bold text-dark mb-1" style="font-size:1.15rem;">İşlem Geçmişi (Activity Logs)</h5>
@@ -928,10 +799,10 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
         </div>
     </div>
 
-    <!-- TAB 7: AYARLAR & FORMAT (SETTINGS / REINSTALL) -->
+    
     <div id="vmr-tab-settings" class="vmr-tab-content" style="display:none;">
         <div class="row g-4">
-            <!-- Root Password Change Form -->
+            
             <div class="col-md-6">
                 <div class="info-card p-4 h-100">
                     <div class="d-flex align-items-center gap-2 mb-3">
@@ -953,7 +824,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
                 </div>
             </div>
 
-            <!-- Reinstall OS Form -->
+            
             <div class="col-md-6">
                 <div class="info-card border-danger-subtle p-4 h-100">
                     <div class="d-flex align-items-center gap-2 mb-3">
@@ -987,7 +858,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
 
 </div>
 
-<!-- Synchronous Context Container (Available immediately in DOM before scripts run) -->
+
 <div id="vmrobot-module-config" style="display:none;"
      data-area-link="<?= htmlspecialchars($areaLink) ?>"
      data-csrf-token="<?= htmlspecialchars($csrfToken) ?>"
@@ -1000,7 +871,7 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
      data-lang="<?= htmlspecialchars(json_encode($lang), ENT_QUOTES, 'UTF-8') ?>">
 </div>
 
-<!-- Client Context Initialization for JavaScript -->
+
 <script>
     window.VMRobotContext = {
         areaLink:       <?= $vmrJson($areaLink) ?>,
@@ -1015,4 +886,4 @@ $serviceCurrencyCode = $serviceCurrencyId > 0 && method_exists('Money', 'currenc
     };
 
 </script>
-<script src="<?= $moduleUrl ?>assets/js/app.js?v=<?= file_exists(__DIR__ . '/../assets/js/app.js') ? substr(hash_file('sha256', __DIR__ . '/../assets/js/app.js'), 0, 16) : '1.1.0' ?>"></script>
+<script src="<?= $moduleUrl ?>assets/js/app.js?v=<?= file_exists(__DIR__ . '/../assets/js/app.js') ? substr(hash_file('sha256', __DIR__ . '/../assets/js/app.js'), 0, 16) : '1.1.2' ?>"></script>

@@ -2,14 +2,14 @@
 
 namespace WISECP\Modules\Servers\VMRobot;
 
-/**
- * VMRobot WISECP Modülü — Yardımcı Fonksiyonlar & Güvenlik Kuralları
- *
- * Implements AGENTS.md golden rules:
- * 1. Double verification (ready + access_ready)
- * 2. Safe machine ID persistence
- * 3. Robust backup target & schedule normalization
- */
+
+
+
+
+
+
+
+
 class Helpers
 {
     public static function templateLogo(string $name): string
@@ -23,7 +23,7 @@ class Helpers
         $aliases = ['cloud-panel'=>'cloudpanel','cyber-panel'=>'cyberpanel','isp-manager'=>'ispmanager','isp-config'=>'ispconfig','fast-panel'=>'fastpanel','aa-panel'=>'aapanel','node-js'=>'nodejs','uptime-kuma'=>'uptime-kuma','rocky-linux'=>'rocky','alma-linux'=>'almalinux','vmware'=>'esxi'];
         $keys = array_keys($logos);
         usort($keys, static fn($a, $b) => strlen($b) <=> strlen($a));
-        // Applications precede their base OS in composite template names.
+         
         $os = ['windows','ubuntu','debian','almalinux','rocky','centos','oracle','fedora','freebsd'];
         foreach ([array_diff($keys, $os), $os] as $group) {
             foreach ($group as $key) {
@@ -49,7 +49,7 @@ class Helpers
         return !is_bool($value) && is_numeric($value) && is_finite((float)$value) && (float)$value >= 0 && (float)$value <= PHP_INT_MAX ? (int)$value : null;
     }
 
-    /** Only active operating systems from the service's verified connection. */
+     
     public static function operatingSystemTemplates(array $response, string $connection): array
     {
         if (!class_exists('\VMRobotCheckout\Catalog')) require_once __DIR__ . '/checkout/Catalog.php';
@@ -65,13 +65,13 @@ class Helpers
         return $labels[$key] ?? ucwords(str_replace(['-','_'], ' ', $match[1]));
     }
 
-    /**
-     * Boolean normalizasyonu — PHP !empty() string "false" için true döndürür.
-     * Bu fonksiyon güvenli boolean kontrolü sağlar (Kritik Kural 1).
-     *
-     * @param  mixed $val
-     * @return bool
-     */
+    
+
+
+
+
+
+
     public static function normalizeBoolField($val): bool
     {
         if ($val === true || $val === 1 || $val === '1') {
@@ -92,13 +92,13 @@ class Helpers
         return (bool)$val;
     }
 
-    /**
-     * Sanal makinenin hem hazır (ready) hem de erişilebilir (access_ready) olduğunu doğrular.
-     * Sadece "running" ve IP gelmesi makinenin hazır olduğu anlamına GELMEZ.
-     *
-     * @param  array $machine
-     * @return bool
-     */
+    
+
+
+
+
+
+
     public static function isAccessReady(array $machine): bool
     {
         $rawAccessReady = null;
@@ -116,16 +116,16 @@ class Helpers
             return self::normalizeBoolField($rawAccessReady) && self::isApplicationReady($machine);
         }
 
-        // Running status and assigned IP do not prove guest access is configured.
+         
         return false;
     }
 
-    /**
-     * Makine durumunu ve adımını (stepper step 1-4) çözümler.
-     *
-     * @param  array $machine
-     * @return array
-     */
+    
+
+
+
+
+
     public static function resolveMachineState(array $machine): array
     {
         $status = strtolower((string)($machine['status'] ?? 'unknown'));
@@ -142,7 +142,7 @@ class Helpers
 
         $canManage = ($ready && $accessReady);
 
-        // Step hesaplama (1-4)
+         
         $step = 1;
         if ($status === 'creating' || $status === 'pending') {
             $step = 1;
@@ -167,15 +167,15 @@ class Helpers
         ];
     }
 
-    /**
-     * Tekil makine yanıtında eksik olabilecek access_ready/accessReady alanını
-     * makineler listesinden tamamlar.
-     *
-     * @param  ApiClient $api
-     * @param  array     $machine
-     * @param  string    $machineId
-     * @return array
-     */
+    
+
+
+
+
+
+
+
+
     public static function enrichMachineData(ApiClient $api, array $machine, string $machineId): array
     {
         $needsAccessReady = !array_key_exists('access_ready', $machine)
@@ -277,25 +277,25 @@ class Helpers
         return $machine;
     }
 
-    /**
-     * Her türlü VMRobot API yanıtından liste (dizi) içeriğini güvenle çıkarır.
-     * data.entries, data.records, data.data, düz dizi vb. tüm formatları otomatik çözer.
-     *
-     * @param  mixed $raw
-     * @return array
-     */
+    
+
+
+
+
+
+
     public static function extractList($raw): array
     {
         if (empty($raw) || !is_array($raw)) {
             return [];
         }
 
-        // 1. Sıralı dizi (zaten liste): [0 => [...], 1 => [...]]
+         
         if (isset($raw[0]) && is_array($raw[0])) {
             return $raw;
         }
 
-        // 2. data anahtarı altında sarmalanmışsa
+         
         if (isset($raw['data']) && is_array($raw['data'])) {
             $sub = self::extractList($raw['data']);
             if (!empty($sub)) {
@@ -303,7 +303,7 @@ class Helpers
             }
         }
 
-        // 3. Bilinen liste anahtarları
+         
         foreach (['entries', 'records', 'items', 'targets', 'schedules', 'backups', 'snapshots', 'logs', 'pools', 'plans', 'templates', 'oses'] as $key) {
             if (isset($raw[$key]) && is_array($raw[$key])) {
                 if (isset($raw[$key][0]) && is_array($raw[$key][0])) {
@@ -316,7 +316,7 @@ class Helpers
             }
         }
 
-        // 4. İlişkisel dizi içindeki nesneleri topla
+         
         $collected = [];
         foreach ($raw as $val) {
             if (is_array($val) && (isset($val['id']) || isset($val['uuid']) || isset($val['name']))) {
@@ -330,24 +330,24 @@ class Helpers
         return [];
     }
 
-    /**
-     * VMRobot makine listesini sorgulayarak mevcut bir sanal makineyi arar.
-     * WHMCS findExistingMachine mantığı ile birebir uyumludur.
-     *
-     * @param  ApiClient   $api
-     * @param  int         $serviceId
-     * @param  string      $expectedName
-     * @param  string      $domain
-     * @param  string|null $ip
-     * @param  int         $maxRetries
-     * @param  int         $sleepSeconds
-    /**
-     * VMRobot Central API uyumlu (Password::min(12)->mixedCase()->numbers()->symbols())
-     * güvenli şifre üretici. Kolon ':' ve boşluk içermez.
-     *
-     * @param  int $length
-     * @return string
-     */
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     public static function generateSecurePassword(int $length = 16): string
     {
         $length = max(14, $length);
@@ -356,7 +356,7 @@ class Helpers
         $digits  = '23456789';
         $symbols = '!@#$%^&*-_+=';
 
-        // Her zorunlu kategoriden en az 2'şer karakter garanti et
+         
         $chars = [
             $upper[random_int(0, strlen($upper) - 1)],
             $upper[random_int(0, strlen($upper) - 1)],
@@ -373,7 +373,7 @@ class Helpers
             $chars[] = $all[random_int(0, strlen($all) - 1)];
         }
 
-        // Cryptographic Fisher-Yates; shuffle() uses a predictable PRNG.
+         
         for ($i = count($chars) - 1; $i > 0; $i--) {
             $j = random_int(0, $i);
             $tmp = $chars[$i];
@@ -383,13 +383,13 @@ class Helpers
         return implode('', $chars);
     }
 
-    /**
-     * Çoklu Proxmox bağlantılı kaynak havuzu üyelerinin doğrulanmış connection UUID listesini çözer.
-     *
-     * @param  ApiClient $api
-     * @param  string    $poolId
-     * @return array<int, string>
-     */
+    
+
+
+
+
+
+
     public static function poolMemberConnectionIds(ApiClient $api, string $poolId): array
     {
         $poolId = strtolower(trim($poolId));
@@ -437,26 +437,26 @@ class Helpers
         return array_keys($ids);
     }
 
-    /**
-     * VMRobot makine listesini sorgulayarak mevcut bir sanal makineyi arar.
-     * Çoklu Proxmox havuzlarında (Panel 1.6.25+) doğrulama sınırı kaldırılmaz:
-     * ya doğrudan $connectionId eşleşmeli ya da $resourcePoolId üyeliği API üzerinden doğrulanmalıdır.
-     *
-     * @param  ApiClient   $api
-     * @param  int         $serviceId
-     * @param  string      $expectedName
-     * @param  string      $domain
-     * @param  string|null $ip
-     * @param  int         $maxRetries
-     * @param  int         $sleepSeconds
-     * @param  string|null $connectionId
-     * @param  string|null $resourcePoolId
-     * @return array|null
-     */
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     public static function findExistingMachine(ApiClient $api, int $serviceId, string $expectedName = '', string $domain = '', ?string $ip = null, int $maxRetries = 1, int $sleepSeconds = 1, ?string $connectionId = null, ?string $resourcePoolId = null): ?array
     {
-        // Only a persisted provisioning intent may recover a missing UUID.
-        // Domains, IPs and partial names are mutable and never establish ownership.
+         
+         
         $expectedName = strtolower(trim($expectedName));
         if ($serviceId <= 0 || $expectedName === '') {
             return null;
@@ -517,7 +517,7 @@ class Helpers
                     }
                     $matches[] = $entry;
                 }
-                // Full decoded response, Laravel paginator, and data/meta envelopes.
+                 
                 $pagination = $raw;
                 $lastPage = null;
                 for ($depth = 0; $depth < 4; $depth++) {
@@ -551,13 +551,13 @@ class Helpers
         return null;
     }
 
-    /**
-     * Yedekleme depolama hedeflerini ayrıştırır ve standartlaştırır.
-     * Desteklenen türler: Google Drive, Hetzner Storage Box, NAS NFS, PBS, Local
-     *
-     * @param  mixed $raw
-     * @return array
-     */
+    
+
+
+
+
+
+
     public static function parseBackupTargets($raw): array
     {
         $items = self::extractList($raw);
@@ -576,7 +576,7 @@ class Helpers
             $name = (string)($t['name'] ?? $t['title'] ?? $t['label'] ?? $t['storage'] ?? $id);
             $type = strtolower((string)($t['type'] ?? $t['kind'] ?? $t['driver'] ?? $t['storage_type'] ?? 'local'));
 
-            // Normalize kind and icons
+             
             $kind = 'local';
             $icon = 'bi bi-hdd';
             $kindLabel = 'Yerel Depolama';
@@ -603,7 +603,7 @@ class Helpers
                 $kindLabel = 'S3 Cloud';
             }
 
-            // Capacity calculation
+             
             $totalBytes = (float)($t['total_bytes'] ?? $t['capacity_bytes'] ?? $t['total'] ?? $t['size'] ?? 0);
             $usedBytes  = (float)($t['used_bytes'] ?? $t['used'] ?? 0);
             $freeBytes  = (float)($t['free_bytes'] ?? $t['available_bytes'] ?? ($totalBytes > $usedBytes ? $totalBytes - $usedBytes : 0));
@@ -640,12 +640,12 @@ class Helpers
         return $targets;
     }
 
-    /**
-     * Yedekleme zamanlayıcılarını ayrıştırır.
-     *
-     * @param  mixed $raw
-     * @return array
-     */
+    
+
+
+
+
+
     public static function parseBackupSchedules($raw, ?string $machineId = null): array
     {
         $items = self::extractList($raw);
@@ -661,8 +661,8 @@ class Helpers
                 continue;
             }
 
-            // A shared/global schedule can execute backups for other customers.
-            // Only explicitly single-machine schedules belong in a service view.
+             
+             
             if ($machineId !== null) {
                 if ($machineId === '' || !isset($s['machines']) || !is_array($s['machines']) || count($s['machines']) !== 1) {
                     continue;
@@ -690,13 +690,13 @@ class Helpers
         return $schedules;
     }
 
-    /**
-     * Yedek listesini (grup veya düz liste) standartlaştırır.
-     * VMRobot API'sinden gelen gruplandırılmış (groups: [...]) ve düz liste formatlarını çözer.
-     *
-     * @param  mixed $raw
-     * @return array
-     */
+    
+
+
+
+
+
+
     public static function parseBackupList($raw): array
     {
         if (!is_array($raw)) return [];
@@ -719,7 +719,7 @@ class Helpers
         $parsed = []; $seen = [];
         foreach ($files as $file) {
             if (!is_array($file)) continue;
-            // Public API DTOs use camelCase. A volume name is not a record UUID.
+             
             $id = (string)($file['recordId'] ?? $file['record_id'] ?? $file['id'] ?? '');
             if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/iD', $id)) $id = '';
             $name = (string)($file['filename'] ?? $file['volid'] ?? $file['name'] ?? ($id ?: 'Yedek'));
@@ -743,13 +743,13 @@ class Helpers
     }
 
 
-    /**
-     * Şablon isminden işletim sistemi ailesini ve yerel logo yolunu çözümler.
-     *
-     * @param  string $templateName
-     * @param  string $moduleUrl
-     * @return array ['family' => string, 'logo' => string, 'label' => string]
-     */
+    
+
+
+
+
+
+
     public static function detectOsInfo(string $templateName, string $moduleUrl = ''): array
     {
         $rawName   = trim($templateName);
@@ -795,13 +795,13 @@ class Helpers
         ];
     }
 
-    /**
-     * VMRobot ve Proxmox hata kodlarını kullanıcı dostu Türkçe açıklamalara dönüştürür.
-     *
-     * @param  string $code
-     * @param  string $fallback
-     * @return string
-     */
+    
+
+
+
+
+
+
     public static function translateError(string $code, string $fallback = ''): string
     {
         $codeLower = strtolower(trim($code));
@@ -879,12 +879,12 @@ class Helpers
         return !empty($fallback) ? $fallback : ($code !== '' ? $code : 'Bilinmeyen bir hata oluştu.');
     }
 
-    /**
-     * VMRobot etkinlik günlüğü eylem kodunu anlaşılır Türkçe başlığa dönüştürür.
-     *
-     * @param  string $action
-     * @return string
-     */
+    
+
+
+
+
+
     public static function translateActionName(string $action): string
     {
         $actionLower = strtolower(trim($action));
@@ -976,13 +976,13 @@ class Helpers
         return 'Sunucu işlemi';
     }
 
-    /**
-     * Bayt değerini insan tarafından okunabilir birime dönüştürür.
-     *
-     * @param  float|int $bytes
-     * @param  int $precision
-     * @return string
-     */
+    
+
+
+
+
+
+
     public static function formatBytes($bytes, int $precision = 2): string
     {
         $units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
@@ -994,13 +994,13 @@ class Helpers
         return round($bytes, $precision) . ' ' . $units[$pow];
     }
 
-    /**
-     * Zaman damgasını biçimlendirir.
-     *
-     * @param  mixed $dt
-     * @param  string $format
-     * @return string
-     */
+    
+
+
+
+
+
+
     public static function formatDateTime($dt, string $format = 'd.m.Y H:i'): string
     {
         if (empty($dt)) {
@@ -1022,13 +1022,13 @@ class Helpers
         }
     }
 
-    /**
-     * Tarih ve saat formatlayıcı (Örnek: 15.09.2026 - 21:57 veya 15.09.2026)
-     *
-     * @param  mixed $dt
-     * @param  bool  $forceTime
-     * @return string
-     */
+    
+
+
+
+
+
+
     public static function formatDisplayDate($dt, bool $forceTime = false): string
     {
         if (empty($dt)) {
@@ -1056,12 +1056,12 @@ class Helpers
         }
     }
 
-    /**
-     * Fiyatı gereksiz sıfırları temizleyerek formatlar (Örnek: 100.0000 -> 100, 100.50 -> 100,50)
-     *
-     * @param  mixed $val
-     * @return string
-     */
+    
+
+
+
+
+
     public static function formatPrice($val): string
     {
         if ($val === null || $val === '') {
@@ -1080,14 +1080,14 @@ class Helpers
         return rtrim(rtrim(number_format($num, 2, ',', '.'), '0'), ',');
     }
 
-    /**
-     * WISECP güvenilir proxy çözümleyicisinden veya doğrudan bağlantıdan IP alır.
-     *
-     * @return string
-     */
+    
+
+
+
+
     public static function clientIp(): string
     {
-        // WISECP owns trusted proxy configuration; do not trust raw forwarded headers.
+         
         if (is_callable(['\\UserManager', 'GetIP'])) {
             try {
                 $resolved = \UserManager::GetIP();
@@ -1098,9 +1098,9 @@ class Helpers
         return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '';
     }
 
-    /**
-     * API yanıt zarfından normalize edilmiş makine-okunabilir hata kodunu çıkarır.
-     */
+    
+
+
     public static function extractErrorCode(array $response): string
     {
         $candidates = [
@@ -1119,9 +1119,9 @@ class Helpers
         return '';
     }
 
-    /**
-     * Uygulama şablonunun kurulum/hazırlık durumunu denetler (Panel 1.6.x).
-     */
+    
+
+
     public static function isApplicationReady(array $machine): bool
     {
         foreach (['app_ready', 'appReady', 'application_ready', 'applicationReady'] as $key) {
@@ -1152,10 +1152,10 @@ class Helpers
         return true;
     }
 
-    /**
-     * Makinenin gerçek erişim yöntemini (SSH / RDP) ve portunu çözer (Panel 1.6.21+).
-     * Eski panellerde Linux için SSH :22, Windows için RDP :3389 varsayılanına geri döner.
-     */
+    
+
+
+
     public static function resolveAccessEndpoint(array $machine, array $context = []): array
     {
         $osName = trim((string)($context['os_name'] ?? $machine['template_name'] ?? $machine['templateName'] ?? $machine['os_name'] ?? $machine['osName'] ?? ''));
@@ -1266,9 +1266,9 @@ class Helpers
         ];
     }
 
-    /**
-     * Hazır uygulama şablonları için API'den dönen güvenli HTTP/HTTPS erişim adresini ayrıştırır.
-     */
+    
+
+
     public static function resolveAppAccessInfo(array $machine): ?array
     {
         $nested = is_array($machine['application'] ?? null) ? $machine['application'] : (is_array($machine['app'] ?? null) ? $machine['app'] : []);
@@ -1304,10 +1304,10 @@ class Helpers
         ];
     }
 
-    /**
-     * Panel /license yanıtından yedekleme eklentisi sahiplik ve süre bilgisini çıkarır (Panel 1.6.23–24+).
-     * Eski lisanslara tanınan süresiz (unlimited/lifetime) hakları asla süresi dolmuş olarak işaretlemez.
-     */
+    
+
+
+
     public static function extractBackupLicenseSummary(?array $licenseResponse): array
     {
         if (!is_array($licenseResponse) || empty($licenseResponse['success']) || !is_array($licenseResponse['data'] ?? null)) {
@@ -1391,10 +1391,10 @@ class Helpers
         return ['known' => false, 'state' => 'unknown', 'unlimited' => $unlimited, 'expires_at' => $expiresAt];
     }
 
-    /**
-     * Yedekleme API yanıtını 5 kesin duruma ayırır:
-     * ok | addon_missing | addon_expired | token_forbidden | storage_unavailable
-     */
+    
+
+
+
     public static function classifyBackupAccess(array $response, ?array $licenseResponse = null): array
     {
         if (!empty($response['success'])) {
@@ -1502,10 +1502,10 @@ class Helpers
         }
     }
 
-    /**
-     * Kurulum POST isteğinin sunucu tarafında VM/iş oluşturmadan KESİN reddedilip reddedilmediğini doğrular.
-     * Zaman aşımı (HTTP 0), HTTP 5xx, invalid_json veya bilinmeyen hata kodlarında ASLA null dışında değer dönmez.
-     */
+    
+
+
+
     public static function isDeterministicProvisionRejection(array $response): ?string
     {
         if (!empty($response['success'])) {

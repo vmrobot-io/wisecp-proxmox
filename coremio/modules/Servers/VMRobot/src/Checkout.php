@@ -39,10 +39,10 @@ final class Checkout
         return $out;
     }
 
-    /**
-     * Ensure a hidden WISECP requirement row exists for a given icon key.
-     * Returns the requirement ID.
-     */
+    
+
+
+
     private static function ensureRequirement(string $iconKey, string $coName, string $trLabel, string $enLabel): int
     {
         try {
@@ -80,10 +80,10 @@ final class Checkout
         }
     }
 
-    /**
-     * Ensure all three checkout fields (template, hostname, password) exist
-     * and are linked to the product. Returns [templateId, hostnameId, passwordId].
-     */
+    
+
+
+
     public static function ensureFields(int $productId): array
     {
         try {
@@ -118,7 +118,7 @@ final class Checkout
         }
     }
 
-    /** @deprecated Use ensureFields() instead */
+     
     public static function ensureField(int $productId): int
     {
         [$id]=self::ensureFields($productId);
@@ -168,7 +168,7 @@ final class Checkout
 
     private static function productResources(array $product, array $context = []): array
     {
-        // Üründe ek CPU/RAM/Disk eklentisi (addon) tanımlı veya seçiliyse taban kaynaklara göre şablon gizleme/reddetme yapılmaz.
+         
         if (!empty($context['addons']) && is_array($context['addons'])) {
             return ['cores' => 0, 'memory_mb' => 0, 'disk_gb' => 0];
         }
@@ -196,7 +196,7 @@ final class Checkout
             $type=strtolower((string)($ctx['type']??$p['type']??''));
             $module=strtolower((string)($p['module']??''));
 
-            // Target VMRobot products or any server/vds products
+             
             if ($module!=='vmrobot') return $data;
 
             $templateId=0;$hostnameId=0;$passwordId=0;
@@ -228,7 +228,7 @@ final class Checkout
                 elseif ($rid===$passwordId) $passwordValue=(string)($req['value']??'');
             }
 
-            // Remove from standard requirements list
+             
             $hideIds=[$templateId,$hostnameId,$passwordId];
             foreach ($data['requirements']??[] as $req) {
                 $rid=(int)($req['id']??0);
@@ -305,18 +305,18 @@ final class Checkout
         }
         if ($templateVal === null && isset($options['template'])) $templateVal = trim((string)$options['template']);
 
-        // 1. Hostname validation / auto-default
+         
         $hostnameVal = trim((string)$hostnameVal);
         if ($hostnameVal === '') {
             $hostnameVal = 'srv-' . mt_rand(100, 999);
         }
 
-        // 2. Password validation / auto-default
+         
         if ($passwordVal === null || $passwordVal === '') {
             $passwordVal = bin2hex(random_bytes(6)) . '!A1';
         }
 
-        // 3. Template validation
+         
         if ($templateVal === null || $templateVal === '') {
             return 'Lütfen sunucunuza kurulacak bir işletim sistemi veya hazır uygulama seçin.';
         }
@@ -480,7 +480,7 @@ final class Checkout
         if ($hostnameVal !== '') $specParts[] = $hostnameVal;
         $specLabel = implode(' • ', $specParts);
 
-        // 1. Enrich title / name so EVERY template shows what was selected
+         
         if ($templateTitle !== '') {
             $tag = ' [' . $templateTitle . ($hostnameVal !== '' ? ' - ' . $hostnameVal : '') . ']';
             if (!empty($viewItem['title']) && stripos($viewItem['title'], $templateTitle) === false) {
@@ -494,7 +494,7 @@ final class Checkout
             }
         }
 
-        // 2. Subtitle & Description
+         
         if ($specLabel !== '') {
             $viewItem['sub_title'] = $specLabel;
             if (empty($viewItem['description']) || $viewItem['description'] === '-') {
@@ -504,7 +504,7 @@ final class Checkout
             }
         }
 
-        // 3. Options & Options List for standard WISECP cart item rendering
+         
         if (!isset($viewItem['options']) || !is_array($viewItem['options'])) {
             $viewItem['options'] = [];
         }
@@ -538,7 +538,7 @@ final class Checkout
             ];
         }
 
-        // 4. Specs & Chips for modern / WStyle themes
+         
         if (!isset($viewItem['specs']) || !is_array($viewItem['specs'])) {
             $viewItem['specs'] = [];
         }
