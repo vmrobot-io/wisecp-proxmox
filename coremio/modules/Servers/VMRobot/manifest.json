@@ -1,0 +1,9 @@
+{
+    "name": "VMRobot",
+    "version": "1.1.0",
+    "type": "Servers",
+    "author": "VMRobot LLC",
+    "description": "WISECP v5 server automation through your VMRobot panel: provisioning, power, passwords, rebuilds, backups, snapshots, VNC, rDNS and service-scoped event logs.",
+    "website": "https://vmrobot.io",
+    "created_at": 1785312000
+}
